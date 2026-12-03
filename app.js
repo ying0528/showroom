@@ -28,18 +28,22 @@ const PHOTOS = [
 const LED = { x0: 1.24, x1: 3.86, y0: 1.12, y1: 2.53 };
 const STAIR = { x0: 4.2, x1: 5.3, z0: 0.15, z1: 3.1, n: 11 };
 const TABLE = { x: 2.55, z: 3.45, size: 2.4, plate: 2.16, y: 0.93 };
-const SPOT_POS = [
-  { p: [2.55, 1.45], q: [1.2, 0.8] },
-  { p: [2.55, 5.2], q: [1.05, 5.3] },
-  { p: [0.8, 2.5], q: [0.5, 0.95] },
-  { p: [4.3, 4.9], q: [4.75, 6.3] },
-  { p: [4.2, 8.0], q: [4.7, 7.0] },
-  { p: [4.2, 11.0], q: [4.7, 12.3] },
-  { p: [2.6, 12.0], q: [3.9, 12.85] },
-  { p: [0.9, 11.9], q: [0.5, 12.9] },
-  { p: [0.95, 7.8], q: [0.8, 7.05] }
+// 展示區（看不見的範圍）：[x0, x1, z0, z1]，順序對應 content.js 的 spots
+const ZONES = [
+  [0.6, 4.2, 0, 2.25],      // LED 區位影片牆
+  [1.35, 3.9, 4.6, 6.6],    // 數位沙盤
+  [0, 1.35, 0.2, 6.3],      // 萬象台北・萬象世界
+  [3.9, 5.3, 3.15, 6.6],    // 植物園綠牆
+  [3.2, 5.3, 6.6, 9.6],     // 德日衛浴
+  [3.2, 5.3, 9.6, 13.3],    // 健康工程
+  [1.5, 3.2, 11.0, 13.3],   // 雙重國家級認證
+  [0, 1.5, 10.2, 13.3],     // 智慧工程
+  [0, 1.5, 6.6, 10.2]       // 靜音工程・隔音體驗窗
 ];
-const SPOTS = SPOT_POS.map((s, i) => Object.assign({}, s, CFG.spots[i] || { title: '解說點 ' + (i + 1), lines: [''] }));
+const SPOTS = ZONES.map((z, i) => Object.assign({ zone: z }, CFG.spots[i] || { title: '展示區 ' + (i + 1), lines: [''] }));
+const GREET = { title: '歡迎光臨', lines: ['您好，我是' + (CFG.guideName || '銷售人員') + '！請走到想了解的展示牆前面，再按一次「呼叫銷售人員」，我就為您介紹那面牆的內容。'] };
+const zoneDist = (z, x, y) => Math.hypot(Math.max(z[0] - x, 0, x - z[1]), Math.max(z[2] - y, 0, y - z[3]));
+function zoneAt(x, z) { let best = -1, bd = 1.2; SPOTS.forEach((s, i) => { const d = zoneDist(s.zone, x, z); if (d < bd - 1e-6) { bd = d; best = i; } }); return best; }
 const START = { x: 3.4, z: 6.3, yaw: Math.PI };
 const H2 = TABLE.size / 2;
 const OBST = [
@@ -259,6 +263,25 @@ SAND.group.position.set(TABLE.x, TABLE.y, TABLE.z); scene.add(SAND.group);
     shade(addBox(b[3] ? fw : b[0], top - 0.84, b[3] ? b[0] : fw, marble, b[1], (top + 0.84) / 2, b[2])); });
   addBox(TABLE.plate, TABLE.y - 0.84, TABLE.plate, std(0xb08a5e), TABLE.x, (TABLE.y + 0.84) / 2, TABLE.z).receiveShadow = true;
 }
+const CAT_COL = { all: 0xe6cf98, site: 0x8fc8ff, traffic: 0x5c78ff, edu: 0xffaf55, life: 0xf08cb0, park: 0x5fb04f };
+const BTN = [], BTN_HIT = [];
+{ // 沙盤木頭桌身正面的實體按鈕（面向訪客）
+  const face = TABLE.z + (TABLE.size - 0.16) / 2, names = { all: '全覽', site: '基地位置', traffic: '交通動線', edu: '行政文教', life: '時尚生活', park: '公園綠地' };
+  const panel = addBox(1.7, 0.24, 0.025, std(0x7a5634, .55), TABLE.x, 0.68, face + 0.012); panel.receiveShadow = true;
+  addBox(1.74, 0.012, 0.035, std(0xc9a477, .4, .3), TABLE.x, 0.806, face + 0.017); addBox(1.74, 0.012, 0.035, std(0xc9a477, .4, .3), TABLE.x, 0.554, face + 0.017);
+  Object.keys(names).forEach((m, i) => {
+    const g = new T.Group(); g.position.set(TABLE.x + (i - 2.5) * 0.27, 0.71, face + 0.026); scene.add(g);
+    const base = new T.Color(CAT_COL[m]);
+    const ring = new T.Mesh(new T.TorusGeometry(0.04, 0.008, 10, 40), new T.MeshBasicMaterial({ color: base.clone().multiplyScalar(.35), toneMapped: false })); g.add(ring);
+    const cap = new T.Mesh(new T.CylinderGeometry(0.031, 0.033, 0.02, 32), new T.MeshStandardMaterial({ color: 0xf3eee4, roughness: .35, emissive: CAT_COL[m], emissiveIntensity: 0 }));
+    cap.rotation.x = Math.PI / 2; cap.position.z = 0.012; g.add(cap);
+    const lab = new T.Mesh(new T.PlaneGeometry(0.2, 0.045), new T.MeshBasicMaterial({ transparent: true, toneMapped: false, map: ctex(400, 90, (c, w, h) => { c.fillStyle = '#f0d9a6'; c.font = `700 ${h * .62}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(names[m], w / 2, h / 2 + 2); }) }));
+    lab.position.set(0, -0.078, 0.001); g.add(lab);
+    const hit = new T.Mesh(new T.CircleGeometry(0.075, 20), new T.MeshBasicMaterial({ visible: false })); hit.position.z = 0.02; hit.position.y = -0.02; g.add(hit);
+    [ring, cap, hit, lab].forEach(o => { o.userData.btn = m; BTN_HIT.push(o); });
+    BTN.push({ m, g, ring, cap, base, press: 0 });
+  });
+}
 SAND.plate = new T.Mesh(new T.PlaneGeometry(TABLE.plate, TABLE.plate), new T.MeshStandardMaterial({ color: 0xd4b38a, roughness: .9 }));
 SAND.plate.rotation.x = -Math.PI / 2; SAND.plate.position.y = 0.001; SAND.plate.receiveShadow = true; SAND.group.add(SAND.plate);
 
@@ -428,12 +451,6 @@ const guideTag = sprite(CFG.guideName || '解說員', '#25703f', 220); guideTag.
 const sparkle = new T.Mesh(new T.RingGeometry(0.3, 0.4, 40), new T.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
 sparkle.rotation.x = -Math.PI / 2; sparkle.position.y = 0.02; scene.add(sparkle);
 
-const rings = SPOTS.map((s, i) => {
-  const r = new T.Mesh(new T.RingGeometry(0.3, 0.42, 48), new T.MeshBasicMaterial({ color: 0x2f9a55, transparent: true, opacity: .85, toneMapped: false, depthWrite: false }));
-  r.rotation.x = -Math.PI / 2; r.position.set(s.p[0], 0.015, s.p[1]); scene.add(r);
-  const n = sprite(String(i + 1), '#25703f', 64); n.scale.set(0.26, 0.26, 1); n.position.set(s.p[0], 0.45, s.p[1]); scene.add(n);
-  r.userData.label = n; return r;
-});
 const marker = new T.Mesh(new T.RingGeometry(0.1, 0.15, 32), new T.MeshBasicMaterial({ color: 0xb0904f, transparent: true, toneMapped: false, depthWrite: false }));
 marker.rotation.x = -Math.PI / 2; marker.position.y = 0.02; marker.visible = false; scene.add(marker);
 
@@ -472,6 +489,7 @@ canvas.addEventListener('pointermove', e => {
     if (pinch) zoom(pinch / d); pinch = d;
   }
 });
+canvas.addEventListener('mousemove', e => { if (ptrs.size || frozen) return; setNdc(e.clientX, e.clientY); const over = ray.intersectObjects(BTN_HIT, false).length || (cam.mode === 'sand' ? ray.intersectObjects(SAND.lmMeshes, false).length : ray.intersectObject(SAND.plate).length); canvas.style.cursor = over ? 'pointer' : ''; });
 const endPtr = e => {
   if (down && ptrs.size === 1 && down.moved <= 6 && performance.now() - down.t < 450) tapAt(e.clientX, e.clientY);
   ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; down = null;
@@ -494,19 +512,19 @@ function setNdc(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx 
 function tapAt(cx, cy) {
   if (frozen) return;
   setNdc(cx, cy);
+  const hb = ray.intersectObjects(BTN_HIT, false)[0];
+  if (hb) { pressBtn(hb.object.userData.btn); return; }
   if (cam.mode === 'sand') { const h = ray.intersectObjects(SAND.lmMeshes, false)[0]; if (h) focusLandmark(h.object.userData.lm); return; }
   const tbl = ray.intersectObject(SAND.plate)[0], hit = ray.intersectObject(floor)[0];
   if (tbl && (!hit || tbl.distance < hit.distance)) { enterSand(); return; }
   if (!hit) return;
-  const near = SPOTS.findIndex(s => Math.hypot(s.p[0] - hit.point.x, s.p[1] - hit.point.z) < 0.55);
-  if (near >= 0) goSpot(near); else walkTo(hit.point.x, hit.point.z);
+  walkTo(hit.point.x, hit.point.z);
 }
 function walkTo(x, z) {
   const p = findPath(avatar.position.x, avatar.position.z, x, z);
   if (!p) { toast('那裡過不去喔'); return; }
   path = p; const last = p[p.length - 1]; marker.position.x = last[0]; marker.position.z = last[1]; marker.visible = true;
 }
-function goSpot(i) { const s = SPOTS[i]; walkTo(s.p[0], s.p[1]); }
 
 const stick = $('stick'), knob = $('knob');
 if (stick) {
@@ -517,20 +535,19 @@ if (stick) {
 function moveJoy(e) { const r = stick.getBoundingClientRect(), R0 = r.width / 2; let x = e.clientX - r.left - R0, y = e.clientY - r.top - R0; const L = Math.hypot(x, y); if (L > R0) { x *= R0 / L; y *= R0 / L; } joy.x = x / R0; joy.y = y / R0; knob.style.transform = `translate(${x}px,${y}px)`; path = null; marker.visible = false; }
 
 /* ================= 沙盤模式 ================= */
-const sandUI = $('sandui');
+const sandUI = $('sandui'), sinfo = $('sinfo');
 const toWorld = v => new T.Vector3(TABLE.x + v[0] * K, TABLE.y + v[1] * K, TABLE.z + v[2] * K);
 function flySand(pos, tgt, dur = 1.6) { sandCam.fly = { t: 0, dur: reduce ? 0.01 : dur, p0: sandCam.pos.clone(), t0: sandCam.tgt.clone(), p1: clampRoom(pos), t1: tgt }; }
 function enterSand() {
   if (cam.mode === 'sand') return;
   cam.mode = 'sand'; path = null; marker.visible = false;
   sandCam.pos.copy(camera.position); sandCam.tgt.set(TABLE.x, TABLE.y, TABLE.z);
-  closeDialog(); sandUI.hidden = false; avatar.visible = true; document.body.classList.add('sand');
+  closeDialog(); sandUI.hidden = false; avatar.visible = true; SAND.pressed = true; document.body.classList.add('sand');
   setSandMode(SAND.mode || 'all', true);
 }
 function exitSand() { if (cam.mode !== 'sand') return; cam.mode = 'walk'; sandUI.hidden = true; document.body.classList.remove('sand'); sandCam.fly = null; }
 function setSandMode(m, fly = true) {
   SAND.mode = m;
-  document.querySelectorAll('#smodes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   const cats = MODE_CATS[m];
   for (const l of SAND.landmarks) l.target = cats.includes(l.cat) ? 1 : m === 'all' ? .6 : .08;
   for (const s of SAND.signs) s.target = s.cat === 'line' ? (m === 'traffic' ? 1 : 0) : s.cat === 'park' ? (m === 'park' ? 1 : 0) : (cats.includes(s.cat) ? 1 : 0);
@@ -545,43 +562,58 @@ function setSandMode(m, fly = true) {
 }
 function flyTo(o) { const hh = (o.h || 30 * K) / K; flySand(toWorld([o.x / K - 120, hh + 170, o.z / K + 210]), toWorld([o.x / K, hh * .35, o.z / K])); }
 function focusLandmark(id) { const l = SAND.landmarks.find(x => x.id === id) || SAND.landmarks.find(x => x.id === id.replace('2', '1')); if (!l) return; flyTo(l); toast(l.name.replace('（本案）', '')); }
-$('smodes').innerHTML = Object.keys(CATS).map(m => `<button data-m="${m}"><span class="k k-${m}"></span>${CATS[m]}</button>`).join('');
-$('smodes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSandMode(b.dataset.m); });
+function pressBtn(m) {
+  const b = BTN.find(x => x.m === m); if (b) b.press = 1;
+  SAND.pressed = true; setSandMode(m, cam.mode === 'sand');
+  if (cam.mode !== 'sand') toast(CATS[m] + (m === 'all' ? '：全部機能點亮' : '：已點亮'));
+}
 $('sexit').addEventListener('click', exitSand);
 
 /* ================= 解說 ================= */
-let active = -1, suppressed = -1, lineIdx = 0, typing = null;
-const visited = new Set();
+let active = -1, cur = null, lineIdx = 0, typing = null;
 const dlg = $('dlg'), dTitle = $('dtitle'), dText = $('dtext'), dPrev = $('dprev'), dNext = $('dnext'), dAct = $('dact'), dCount = $('dcount');
-function activate(i) {
-  active = i; lineIdx = 0; const s = SPOTS[i];
-  guide.position.set(s.q[0], 0, s.q[1]); guide.visible = true; guide.userData.appear = 0; guide.userData.leave = 0;
-  sparkle.position.x = s.q[0]; sparkle.position.z = s.q[1]; sparkle.userData.t = 0;
-  cam.goalYaw = Math.atan2(s.q[0] - s.p[0], s.q[1] - s.p[1]) + 0.35;
-  visited.add(i); rings[i].material.color.set(0xb0904f); buildMini();
-  dTitle.textContent = `${i + 1}．${s.title}`;
-  dAct.hidden = !s.action; dAct.textContent = s.action === 'sandtable' ? '操作沙盤' : s.action === 'window' ? (win.userData.goal ? '關窗比較' : '開窗聽聽看') : '';
-  $('dnote').hidden = s.action !== 'window';
+function placeGuide() {
+  const ax = avatar.position.x, az = avatar.position.z;
+  for (const da of [0.75, -0.75, 0.4, -0.4, 1.2, -1.2, 1.8, -1.8, Math.PI]) for (const r of [1.0, 0.8, 1.3]) {
+    const a = cam.yaw + da, x = ax + Math.sin(a) * r, z = az + Math.cos(a) * r;
+    if (free(x, z, 0.2)) return [x, z];
+  }
+  return [ax + 0.8, az];
+}
+function callSales() {
+  if (frozen) return;
+  if (cam.mode === 'sand') exitSand();
+  const i = zoneAt(avatar.position.x, avatar.position.z);
+  stopNoise(); setWindow(false);
+  active = i; cur = i >= 0 ? SPOTS[i] : GREET; lineIdx = 0;
+  const [gx, gz] = placeGuide();
+  guide.position.set(gx, 0, gz); guide.visible = true; guide.userData.appear = 0; guide.userData.leave = 0;
+  guide.rotation.y = Math.atan2(avatar.position.x - gx, avatar.position.z - gz);
+  sparkle.position.x = gx; sparkle.position.z = gz; sparkle.userData.t = 0;
+  dTitle.textContent = cur.title;
+  dAct.hidden = !cur.action; dAct.textContent = cur.action === 'sandtable' ? '近看沙盤' : cur.action === 'window' ? '開窗聽聽看' : '';
+  $('dnote').hidden = cur.action !== 'window';
   dlg.hidden = false; requestAnimationFrame(() => dlg.classList.add('show'));
   showLine();
 }
 function showLine() {
-  const s = SPOTS[active], text = s.lines[lineIdx] || '';
-  dPrev.disabled = lineIdx === 0; dNext.textContent = lineIdx < s.lines.length - 1 ? '下一段' : '完成';
-  dCount.textContent = `${lineIdx + 1} / ${s.lines.length}`;
+  const text = cur.lines[lineIdx] || '';
+  dPrev.disabled = lineIdx === 0; dNext.textContent = lineIdx < cur.lines.length - 1 ? '下一段' : '謝謝';
+  dCount.textContent = `${lineIdx + 1} / ${cur.lines.length}`;
   if (typing) clearInterval(typing);
   if (reduce) { dText.textContent = text; typing = null; return; }
   let n = 0; dText.textContent = '';
   typing = setInterval(() => { n += 2; dText.textContent = text.slice(0, n); if (n >= text.length) { clearInterval(typing); typing = null; } }, 28);
 }
-function finishTyping() { if (typing) { clearInterval(typing); typing = null; dText.textContent = SPOTS[active].lines[lineIdx]; return true; } return false; }
-dNext.addEventListener('click', () => { if (active < 0 || finishTyping()) return; if (lineIdx < SPOTS[active].lines.length - 1) { lineIdx++; showLine(); } else closeDialog(); });
-dPrev.addEventListener('click', () => { if (active < 0) return; finishTyping(); if (lineIdx > 0) { lineIdx--; showLine(); } });
-dText.addEventListener('click', () => { if (active >= 0) finishTyping(); });
-$('dclose').addEventListener('click', closeDialog);
-dAct.addEventListener('click', () => { const s = SPOTS[active]; if (!s) return; if (s.action === 'sandtable') enterSand(); if (s.action === 'window') toggleWindow(); });
-function closeDialog() { if (active < 0 || dlg.hidden) return; suppressed = active; dlg.classList.remove('show'); setTimeout(() => { if (!dlg.classList.contains('show')) dlg.hidden = true; }, 250); if (typing) { clearInterval(typing); typing = null; } }
-function deactivate() { if (active < 0) return; closeDialog(); active = -1; suppressed = -1; guide.userData.leave = 0.0001; setWindow(false); stopNoise(); }
+function finishTyping() { if (typing) { clearInterval(typing); typing = null; dText.textContent = cur.lines[lineIdx]; return true; } return false; }
+dNext.addEventListener('click', () => { if (!cur || finishTyping()) return; if (lineIdx < cur.lines.length - 1) { lineIdx++; showLine(); } else dismiss(); });
+dPrev.addEventListener('click', () => { if (!cur) return; finishTyping(); if (lineIdx > 0) { lineIdx--; showLine(); } });
+dText.addEventListener('click', () => { if (cur) finishTyping(); });
+$('dclose').addEventListener('click', () => dismiss());
+dAct.addEventListener('click', () => { if (!cur) return; if (cur.action === 'sandtable') enterSand(); if (cur.action === 'window') toggleWindow(); });
+$('callbtn').addEventListener('click', callSales);
+function closeDialog() { if (dlg.hidden) return; dlg.classList.remove('show'); setTimeout(() => { if (!dlg.classList.contains('show')) dlg.hidden = true; }, 250); if (typing) { clearInterval(typing); typing = null; } }
+function dismiss() { if (!cur) return; closeDialog(); cur = null; active = -1; guide.userData.leave = 0.0001; setWindow(false); stopNoise(); }
 
 // 隔音體驗
 let actx = null, noise = null;
@@ -616,22 +648,19 @@ function buildMini() {
   o += `<rect x="${TABLE.x - H2}" y="${TABLE.z - H2}" width="${TABLE.size}" height="${TABLE.size}" fill="#cbb48c" rx=".1"/>`;
   o += `<rect x="${STAIR.x0}" y="0" width="${STAIR.x1 - STAIR.x0}" height="${STAIR.z1}" fill="#d8d3ca"/><rect x="0" y="6.35" width=".5" height=".5" fill="#555"/>`;
   o += `<line x1="${LED.x0}" y1="0" x2="${LED.x1}" y2="0" stroke="#2a7de1" stroke-width=".25"/><line x1="${ROOM.w}" y1="3.1" x2="${ROOM.w}" y2="6.6" stroke="#2f8a45" stroke-width=".25"/>`;
+  o += `<line x1="0" y1=".3" x2="0" y2="13" stroke="#b0904f" stroke-width=".2"/><line x1="${ROOM.w}" y1="6.7" x2="${ROOM.w}" y2="12.8" stroke="#b0904f" stroke-width=".2"/><line x1="1.2" y1="${ROOM.d}" x2="5.1" y2="${ROOM.d}" stroke="#b0904f" stroke-width=".2"/>`;
   o += `<rect x="0" y="0" width="${ROOM.w}" height="${ROOM.d}" fill="none" stroke="#3a352d" stroke-width=".14"/>`;
-  SPOTS.forEach((s, i) => { o += `<g class="ms" data-i="${i}"><circle cx="${s.p[0]}" cy="${s.p[1]}" r=".42" fill="${visited.has(i) ? '#b0904f' : '#25703f'}"/><text x="${s.p[0]}" y="${s.p[1] + .17}" text-anchor="middle" font-size=".48" font-weight="700" fill="#fff">${i + 1}</text></g>`; });
   o += `<g id="mine"><circle r=".3" fill="#b0904f" stroke="#fff" stroke-width=".08"/><path d="M0 .65 L-.22 .32 L.22 .32Z" fill="#b0904f"/></g>`;
   mini.innerHTML = o;
 }
 mini.setAttribute('viewBox', `-0.3 -0.3 ${ROOM.w + 0.6} ${ROOM.d + 0.6}`);
-mini.addEventListener('click', e => { const g = e.target.closest('.ms'); if (g && !frozen) { exitSand(); goSpot(+g.dataset.i); } });
+mini.addEventListener('click', e => { if (frozen) return; const pt = mini.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = mini.getScreenCTM(); if (!m) return; const q = pt.matrixTransform(m.inverse()); exitSand(); walkTo(q.x, q.y); });
 buildMini();
-const spotList = $('spotlist');
-spotList.innerHTML = SPOTS.map((s, i) => `<button data-i="${i}"><b>${i + 1}</b>${esc(s.title)}</button>`).join('');
-spotList.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !frozen) { exitSand(); goSpot(+b.dataset.i); $('mini').classList.remove('open'); } });
 
 /* ================= 介面 ================= */
-let toastT = 0;
+let toastT = 0, zoneT = 0; const callSub = $('callsub');
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
-$('enter').addEventListener('click', () => { $('intro').classList.add('gone'); frozen = false; setTimeout(() => { $('intro').hidden = true; }, 700); toast('走到綠色圓圈，解說員就會出現'); });
+$('enter').addEventListener('click', () => { $('intro').classList.add('gone'); frozen = false; setTimeout(() => { $('intro').hidden = true; }, 700); toast('走到展示牆前，按「呼叫銷售人員」'); });
 
 { const c = CFG.contact || {}, b = $('contact');
   if (c.url) { b.href = c.url; b.hidden = false; }
@@ -660,9 +689,12 @@ function animatePerson(p, speed, dt, wave) {
   P.head.rotation.y = speed > 0.05 ? 0 : Math.sin(p.userData.phase * 0.5) * 0.08;
 }
 function updateSand(dt, t) {
+  for (const b of BTN) { const on = SAND.pressed && b.m === SAND.mode; b.press = Math.max(0, b.press - dt * 5); b.cap.position.z = 0.012 - b.press * 0.008; b.cap.material.emissiveIntensity += ((on ? 0.9 : 0) - b.cap.material.emissiveIntensity) * Math.min(1, dt * 8); b.ring.material.color.copy(b.base).multiplyScalar(on ? 1 : 0.35 + Math.sin(t * 2 + b.g.position.x * 9) * 0.05); }
+  const nearTable = Math.hypot(avatar.position.x - TABLE.x, avatar.position.z - TABLE.z) < 3.3;
+  sinfo.hidden = !(cam.mode === 'sand' || (SAND.pressed && nearTable && !cur));
   if (!SAND.ready) return;
   for (const l of SAND.landmarks) { l.lit += (l.target - l.lit) * Math.min(1, dt * 3); for (const m of l.mats) m.emissiveIntensity = l.lit * (m.map ? 0.25 : 0.75); }
-  const show = cam.mode === 'sand';
+  const show = cam.mode === 'sand' || (SAND.pressed && SAND.mode !== 'all');
   for (const s of SAND.signs) { s.o += ((show ? s.target : 0) - s.o) * Math.min(1, dt * 4); s.sp.material.opacity = s.o; s.sp.visible = s.o > 0.02; }
   for (const l of SAND.lines) {
     l.shown = Math.min(1, l.shown + dt * 0.6);
@@ -708,22 +740,17 @@ function step() {
     else if (path) { path = null; marker.visible = false; }
   }
   animatePerson(avatar, speed, dt, false);
-  if (!frozen && cam.mode !== 'sand') {
-    let near = -1, nd = 9; SPOTS.forEach((s, i) => { const d = Math.hypot(s.p[0] - avatar.position.x, s.p[1] - avatar.position.z); if (d < nd) { nd = d; near = i; } });
-    if (active >= 0) { const s = SPOTS[active]; if (Math.hypot(s.p[0] - avatar.position.x, s.p[1] - avatar.position.z) > 1.5) deactivate(); }
-    if (active < 0 && near >= 0 && nd < 0.75 && near !== suppressed) activate(near);
-    if (suppressed >= 0 && active < 0) { const s = SPOTS[suppressed]; if (Math.hypot(s.p[0] - avatar.position.x, s.p[1] - avatar.position.z) > 1.5) suppressed = -1; }
-  }
+  if (cur && Math.hypot(guide.position.x - avatar.position.x, guide.position.z - avatar.position.z) > 2.6) dismiss();
+  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + SPOTS[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; }
   if (guide.visible) {
     const ud = guide.userData, B = ud.base;
-    if (active >= 0) { ud.appear = Math.min(1, (ud.appear || 0) + dt * 2.2); const a = ud.appear, s = reduce ? 1 : 1 + Math.sin(a * Math.PI) * 0.18 * (1 - a); guide.scale.setScalar(Math.max(0.001, a * s * B)); }
+    if (cur) { ud.appear = Math.min(1, (ud.appear || 0) + dt * 2.2); const a = ud.appear, s = reduce ? 1 : 1 + Math.sin(a * Math.PI) * 0.18 * (1 - a); guide.scale.setScalar(Math.max(0.001, a * s * B)); }
     else { ud.leave = (ud.leave || 0) + dt * 3; guide.scale.setScalar(Math.max(0.001, (1 - ud.leave) * B)); if (ud.leave >= 1) guide.visible = false; }
     guide.rotation.y = angLerp(guide.rotation.y, Math.atan2(avatar.position.x - guide.position.x, avatar.position.z - guide.position.z), 0.1);
-    animatePerson(guide, 0, dt, active >= 0 && (ud.appear < 1 || (lineIdx === 0 && typing !== null)));
+    animatePerson(guide, 0, dt, !!cur && (ud.appear < 1 || (lineIdx === 0 && typing !== null)));
     ud.parts.head.position.y = 1.5 + (typing ? Math.abs(Math.sin(t * 14)) * 0.012 : 0);
   }
   if (sparkle.userData.t !== undefined && sparkle.userData.t < 1) { sparkle.userData.t += dt * 1.4; const k = sparkle.userData.t; sparkle.scale.setScalar(1 + k * 2.2); sparkle.material.opacity = Math.max(0, 0.9 * (1 - k)); }
-  rings.forEach((r, i) => { const s = reduce ? 1 : 1 + Math.sin(t * 2.5 + i) * 0.07; r.scale.set(s, s, 1); r.visible = cam.mode !== 'sand'; r.userData.label.visible = i !== active && cam.mode !== 'sand'; });
   if (marker.visible) marker.material.opacity = 0.6 + Math.sin(t * 6) * 0.3;
   const wu = win.userData; wu.open += (wu.goal - wu.open) * Math.min(1, dt * 5); wu.panes[0].position.x = -0.23 + wu.open * 0.44;
   updateSand(dt, t);
@@ -756,5 +783,5 @@ camTarget.set(START.x, EYE, START.z);
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;
 document.body.classList.add('ready');
 requestAnimationFrame(step);
-window.__showroom = { avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND };
+window.__showroom = { avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
 })();
