@@ -40,7 +40,7 @@ const SPOT_POS = [
   { p: [0.95, 7.8], q: [0.8, 7.05] }
 ];
 const SPOTS = SPOT_POS.map((s, i) => Object.assign({}, s, CFG.spots[i] || { title: '解說點 ' + (i + 1), lines: [''] }));
-const START = { x: 4.55, z: 3.65, yaw: -Math.PI / 2 };
+const START = { x: 3.4, z: 6.3, yaw: Math.PI };
 const H2 = TABLE.size / 2;
 const OBST = [
   [TABLE.x - H2, TABLE.x + H2, TABLE.z - H2, TABLE.z + H2],
@@ -438,7 +438,8 @@ const marker = new T.Mesh(new T.RingGeometry(0.1, 0.15, 32), new T.MeshBasicMate
 marker.rotation.x = -Math.PI / 2; marker.position.y = 0.02; marker.visible = false; scene.add(marker);
 
 /* ================= 鏡頭與操作 ================= */
-const cam = { yaw: START.yaw, pitch: 0.5, dist: 5.2, goalYaw: null, mode: 'walk', oYaw: -0.6, oPitch: 0.9, oDist: 17 };
+const EYE = 1.3; let camDist = 2.4;
+const cam = { yaw: START.yaw, pitch: 0.16, dist: 2.4, goalYaw: null, mode: 'walk', oYaw: -0.6, oPitch: 0.9, oDist: 17 };
 const sandCam = { pos: new T.Vector3(), tgt: new T.Vector3(), fly: null };
 const camTarget = new T.Vector3();
 const keys = {}; let path = null, joy = null, frozen = true;
@@ -464,7 +465,7 @@ canvas.addEventListener('pointermove', e => {
       cam.goalYaw = null;
       if (cam.mode === 'over') { cam.oYaw -= dx * 0.007; cam.oPitch = clamp(cam.oPitch - dy * 0.005, 0.05, 1.4); }
       else if (cam.mode === 'sand') orbitSand(-dx * 0.006, -dy * 0.005, 1);
-      else { cam.yaw -= dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.004, 0.08, 1.25); }
+      else { cam.yaw -= dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.003, -0.15, 0.75); }
     }
   } else if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -480,9 +481,9 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(1 + Math.sign(e
 function zoom(f) {
   if (cam.mode === 'over') cam.oDist = clamp(cam.oDist * f, 6, 30);
   else if (cam.mode === 'sand') orbitSand(0, 0, f);
-  else cam.dist = clamp(cam.dist * f, 2.2, 9);
+  else cam.dist = clamp(cam.dist * f, 0.3, 3.6);
 }
-function clampRoom(v) { v.x = clamp(v.x, 0.12, ROOM.w - 0.12); v.z = clamp(v.z, 0.12, ROOM.d - 0.12); v.y = clamp(v.y, 0.3, ROOM.h + 0.6); return v; }
+function clampRoom(v) { v.x = clamp(v.x, 0.15, ROOM.w - 0.15); v.z = clamp(v.z, 0.15, ROOM.d - 0.15); v.y = clamp(v.y, 0.3, ROOM.h - 0.15); if (v.x > STAIR.x0 - 0.15 && v.z < STAIR.z1 + 0.1) v.x = STAIR.x0 - 0.15; return v; }
 function orbitSand(dTheta, dPhi, f) {
   sandCam.fly = null;
   off.copy(sandCam.pos).sub(sandCam.tgt); sph.setFromVector3(off);
@@ -521,13 +522,12 @@ const toWorld = v => new T.Vector3(TABLE.x + v[0] * K, TABLE.y + v[1] * K, TABLE
 function flySand(pos, tgt, dur = 1.6) { sandCam.fly = { t: 0, dur: reduce ? 0.01 : dur, p0: sandCam.pos.clone(), t0: sandCam.tgt.clone(), p1: clampRoom(pos), t1: tgt }; }
 function enterSand() {
   if (cam.mode === 'sand') return;
-  if (cam.mode === 'over') toggleOverview();
   cam.mode = 'sand'; path = null; marker.visible = false;
   sandCam.pos.copy(camera.position); sandCam.tgt.set(TABLE.x, TABLE.y, TABLE.z);
-  ceil.visible = false; closeDialog(); sandUI.hidden = false; document.body.classList.add('sand');
+  closeDialog(); sandUI.hidden = false; avatar.visible = true; document.body.classList.add('sand');
   setSandMode(SAND.mode || 'all', true);
 }
-function exitSand() { if (cam.mode !== 'sand') return; cam.mode = 'walk'; ceil.visible = true; sandUI.hidden = true; document.body.classList.remove('sand'); sandCam.fly = null; }
+function exitSand() { if (cam.mode !== 'sand') return; cam.mode = 'walk'; sandUI.hidden = true; document.body.classList.remove('sand'); sandCam.fly = null; }
 function setSandMode(m, fly = true) {
   SAND.mode = m;
   document.querySelectorAll('#smodes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
@@ -632,8 +632,7 @@ spotList.addEventListener('click', e => { const b = e.target.closest('button'); 
 let toastT = 0;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
 $('enter').addEventListener('click', () => { $('intro').classList.add('gone'); frozen = false; setTimeout(() => { $('intro').hidden = true; }, 700); toast('走到綠色圓圈，解說員就會出現'); });
-function toggleOverview() { if (cam.mode === 'sand') exitSand(); cam.mode = cam.mode === 'over' ? 'walk' : 'over'; $('viewbtn').textContent = cam.mode === 'over' ? '回到我的視角' : '鳥瞰全區'; ceil.visible = cam.mode !== 'over'; }
-$('viewbtn').addEventListener('click', toggleOverview);
+
 { const c = CFG.contact || {}, b = $('contact');
   if (c.url) { b.href = c.url; b.hidden = false; }
   else if (c.phone) { b.href = 'tel:' + c.phone.replace(/[^0-9+]/g, ''); b.textContent = '預約賞屋 ' + c.phone; b.hidden = false; } }
@@ -673,11 +672,11 @@ function updateSand(dt, t) {
   }
   if (SAND.beam) { const on = show ? (SAND.mode === 'site' ? 1 : SAND.mode === 'all' ? .45 : 0) : 0; SAND.beam.material.opacity += (on * 0.28 - SAND.beam.material.opacity) * Math.min(1, dt * 3); SAND.beam.rotation.y = t * 0.3; }
 }
-function cutaway() {
-  // 鏡頭在牆外時，把擋住視線的牆隱藏（模型屋效果），鏡頭高於天花板時隱藏天花板
-  for (const id in wallGroups) { const u = wallGroups[id].userData; wallGroups[id].visible = (camera.position.x - u.c[0]) * u.n[0] + (camera.position.z - u.c[1]) * u.n[1] > -0.05; }
-  stairWall.forEach(m => { m.visible = camera.position.x < STAIR.x0 - 0.1 || camera.position.z > STAIR.z1 + 1.5; });
-  if (cam.mode === 'walk') ceil.visible = camera.position.y < ROOM.h - 0.05 && camera.position.x > 0 && camera.position.x < ROOM.w && camera.position.z > 0 && camera.position.z < ROOM.d;
+function camOk(x, z) {
+  if (x < 0.15 || x > ROOM.w - 0.15 || z < 0.15 || z > ROOM.d - 0.15) return false;
+  if (x > STAIR.x0 - 0.15 && z < STAIR.z1 + 0.1) return false;
+  if (x < 0.65 && z > 6.2 && z < 7.0) return false;
+  return true;
 }
 function step() {
   requestAnimationFrame(step);
@@ -729,12 +728,10 @@ function step() {
   const wu = win.userData; wu.open += (wu.goal - wu.open) * Math.min(1, dt * 5); wu.panes[0].position.x = -0.23 + wu.open * 0.44;
   updateSand(dt, t);
   youTag.visible = cam.mode !== 'sand';
-  for (const id in wallGroups) wallGroups[id].visible = true;
-  stairWall.forEach(m => { m.visible = true; });
   if (cam.mode === 'over') {
     camTarget.lerp(tmp.set(ROOM.w / 2, 0.5, ROOM.d / 2), 0.08);
     camera.position.set(camTarget.x + cam.oDist * Math.sin(cam.oPitch) * Math.sin(cam.oYaw), camTarget.y + cam.oDist * Math.cos(cam.oPitch), camTarget.z + cam.oDist * Math.sin(cam.oPitch) * Math.cos(cam.oYaw));
-    camera.lookAt(camTarget); cutaway();
+    camera.lookAt(camTarget);
   } else if (cam.mode === 'sand') {
     const f = sandCam.fly;
     if (f) { f.t = Math.min(1, f.t + dt / f.dur); const e = f.t < .5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2; sandCam.pos.lerpVectors(f.p0, f.p1, e); sandCam.tgt.lerpVectors(f.t0, f.t1, e); if (f.t >= 1) sandCam.fly = null; }
@@ -742,16 +739,20 @@ function step() {
   } else {
     if (cam.goalYaw !== null) { cam.yaw = angLerp(cam.yaw, cam.goalYaw, Math.min(1, dt * 2.5)); if (Math.abs(angLerp(cam.yaw, cam.goalYaw, 1) - cam.yaw) < 0.01) cam.goalYaw = null; }
     else if (speed > 0.1 && !joy && !(keys.a || keys.d) && path) cam.yaw = angLerp(cam.yaw, avatar.rotation.y, dt * 1.2);
-    camTarget.lerp(tmp.set(avatar.position.x, 1.0, avatar.position.z), Math.min(1, dt * 8));
-    const hd = cam.dist * Math.cos(cam.pitch);
-    camera.position.set(camTarget.x - Math.sin(cam.yaw) * hd, Math.min(4.2, camTarget.y + cam.dist * Math.sin(cam.pitch)), camTarget.z - Math.cos(cam.yaw) * hd);
-    camera.lookAt(camTarget.x, camTarget.y - 0.1, camTarget.z);
-    cutaway();
+    camTarget.lerp(tmp.set(avatar.position.x, EYE, avatar.position.z), Math.min(1, dt * 8));
+    const hd = cam.dist * Math.cos(cam.pitch), wx = -Math.sin(cam.yaw) * hd, wz = -Math.cos(cam.yaw) * hd, wy = cam.dist * Math.sin(cam.pitch);
+    // 從人物往後退，碰到牆、樓梯或柱子就停在那裡（鏡頭永遠在室內）
+    let k = 0; for (let i = 1; i <= 40; i++) { const t = i / 40; if (!camOk(camTarget.x + wx * t, camTarget.z + wz * t)) break; k = t; }
+    camDist += (k * cam.dist - camDist) * Math.min(1, dt * (k * cam.dist < camDist ? 20 : 4));
+    const kk = cam.dist ? camDist / cam.dist : 0;
+    camera.position.set(camTarget.x + wx * kk, Math.min(ROOM.h - 0.2, camTarget.y + wy * kk), camTarget.z + wz * kk);
+    camera.lookAt(camTarget.x + Math.sin(cam.yaw) * 2, camTarget.y - 0.25, camTarget.z + Math.cos(cam.yaw) * 2);
+    avatar.visible = camDist > 0.55;
   }
   const me = $('mine'); if (me) me.setAttribute('transform', `translate(${avatar.position.x.toFixed(2)} ${avatar.position.z.toFixed(2)}) rotate(${(-avatar.rotation.y * 180 / Math.PI).toFixed(1)})`);
   renderer.render(scene, camera);
 }
-camTarget.set(START.x, 1.05, START.z);
+camTarget.set(START.x, EYE, START.z);
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;
 document.body.classList.add('ready');
 requestAnimationFrame(step);
