@@ -1,83 +1,61 @@
 /* 萬象の丘 線上接待中心 — 3D 場景與互動
-   場景單位：公尺。x 往右（東），z 往下（南）。LED 螢幕牆在 z=0。 */
+   場景單位：公尺。x 往右（東），z 往下（南）。LED 螢幕牆在 z=0。
+   牆面使用現場照片（assets/photo），沙盤使用數位沙盤資料（assets/sand）。 */
 (() => {
 const CFG = window.SHOWROOM || { spots: [] };
 const T = window.THREE;
 const $ = id => document.getElementById(id);
 if (!T) { $('loadtxt').textContent = '3D 函式庫載入失敗，請檢查網路後重新整理'; return; }
 
-/* ================= 空間資料 ================= */
-const ROOM = { w: 7.6, d: 13, h: 3.0, split: 6.4 };
+/* ================= 空間尺寸（依現場照片推算） ================= */
+const ROOM = { w: 5.3, d: 13.3, h: 2.85, split: 6.6 };
+const WHITE = 0xd3d7d6, BEIGE = 0xceb18b;
 const WALLS = [
-  { id: 'AN', a: [0, 0], b: [7.6, 0], n: [0, 1], c: 0xf3f0ea },
-  { id: 'AW', a: [0, 6.4], b: [0, 0], n: [1, 0], c: 0xd9c4a1, strip: [0, 6.4] },
-  { id: 'E', a: [7.6, 0], b: [7.6, 13], n: [-1, 0], c: 0xf3f0ea, strip: [6.4, 13] },
-  { id: 'BS', a: [7.6, 13], b: [0, 13], n: [0, -1], c: 0xf3f0ea, strip: [0, 7.6] },
-  { id: 'BW', a: [0, 13], b: [0, 6.4], n: [1, 0], c: 0xf3f0ea, strip: [0, 6.35] }
+  { id: 'AN', a: [0, 0], b: [5.3, 0], n: [0, 1], c: 0xebe7e0 },
+  { id: 'AW', a: [0, 6.6], b: [0, 0], n: [1, 0], c: BEIGE },
+  { id: 'E', a: [5.3, 0], b: [5.3, 13.3], n: [-1, 0], c: WHITE },
+  { id: 'BS', a: [5.3, 13.3], b: [0, 13.3], n: [0, -1], c: WHITE },
+  { id: 'BW', a: [0, 13.3], b: [0, 6.6], n: [1, 0], c: WHITE }
 ];
-// [牆, 沿牆距離, 中心高, 寬, 高, 種類, 標題, 副標, 內文]
-const ITEMS = [
-  ['AN', 3.8, 2.05, 3.6, 1.62, 'screen'],
-  ['AW', 0.85, 2.2, 1.5, 0.85, 'card', '萬象台北', '國門的動能 雙子星串聯萬華', '台北的城市發展，正經歷一場深刻的軸線位移。西區門戶計畫以「台北雙子星」為核心，重新定義國門的國際高度。而萬華車站TOD，透過台鐵一站直達的優勢，與雙子星緊密接軌。本案正位居萬華車站TOD核心，是西區門戶計畫的核心節點。'],
-  ['AW', 1.25, 1.18, 1.3, 0.9, 'card', '萬象の丘', '中正區軸線 廈安站瞬時延伸', '廈安站400公尺，讓中正與萬華的界限，消失了。向左，台鐵一站直抵國門，接軌世界。向右，步行走進廈安站，開啟中正區的頂尖學風。24,000坪植物園，是四季可走進的自然維度。'],
-  ['AW', 2.2, 2.25, 0.9, 0.75, 'photo', '#6f9fd0', '台北雙子星3D示意圖'],
-  ['AW', 2.3, 1.25, 1.0, 0.75, 'photo', '#3d9a55', '捷運廈安站情境示意圖'],
-  ['AW', 3.2, 2.35, 1.1, 0.95, 'photo', '#7fa7cf', '麻布台之丘'],
-  ['AW', 3.25, 1.47, 0.9, 0.5, 'photo', '#4a8a5a', '雙園國小'],
-  ['AW', 3.25, 0.96, 0.9, 0.45, 'photo', '#5c86b5', '國語實小'],
-  ['AW', 4.4, 2.25, 1.0, 0.95, 'card', '萬象世界', 'TOD的趨勢 從東京來到台北', '當一座城市試圖定義自己的未來，往往先看向世界。東京，用六本木之丘、虎之門之丘、麻布台之丘，寫下了當代城市進化的經典範式。TOD所在之處，正是城市未來的方向。'],
-  ['AW', 5.3, 1.6, 0.34, 1.9, 'v', '美好萬象 無限可能'],
-  ['E', 4.9, 1.45, 3.0, 2.9, 'green'],
-  ['E', 8.1, 2.48, 2.6, 0.22, 't', '德日衛浴精品 讓每日洗沐時光 被溫柔對待'],
-  ['E', 7.55, 1.95, 1.25, 0.68, 'card', 'GROHE', '龍頭與淋浴設備 德國精工', 'GROHE以德國精密水五金聞名，採用高品質陶瓷軸心技術，具備優異的耐磨性，可有效延長龍頭使用壽命。'],
-  ['E', 7.55, 1.15, 1.25, 0.68, 'card', 'Villeroy & Boch', '德國百年洗浴美學標竿', '自1748年起，Villeroy & Boch便以精工淬鍊，奠定悠久而精良的品牌傳承。'],
-  ['E', 8.75, 1.55, 1.0, 1.48, 'card', 'TOTO.', '日系舒適生活美學', 'TOTO採用龍捲噴射洗淨，兼顧沖洗效率與節水表現。溫水洗淨便座具備前噴霧、溫熱便座與智慧省電功能。'],
-  ['E', 10.1, 2.3, 1.2, 0.2, 't', '冠軍磁磚 腳下的觸感 是家最基礎的溫度'],
-  ['E', 10.1, 1.6, 1.1, 0.9, 'tiles'],
-  ['E', 11.6, 2.3, 1.3, 0.2, 't', 'studor 排水通氣防疫系統'],
-  ['E', 11.6, 1.55, 1.05, 1.05, 'card', 'studor', '氣壓式運作原理', 'STEP1 排水時管內產生負壓，進氣閥門自動開啟。STEP2 排水後管內外壓力回復，閥門自動關閉，保護水封管內臭氣不溢出。'],
-  ['E', 12.55, 1.6, 0.3, 1.6, 'v', '健康工程 安適生活'],
-  ['BS', 1.2, 1.6, 1.25, 1.25, 'card', '黃金級智慧建築候選', '新建住宅性能評估 好房子 有憑有據', '經官方八大指標嚴格評核，智慧化引領未來生活場景。經內政部第三方客觀檢驗，全面把關結構與居住安全。'],
-  ['BS', 2.9, 1.6, 1.3, 1.4, 'card', '劉學昇、廖慶樺聯合建築師事務所', '閱讀土地脈動 刻畫住宅溫度', '二十年專業執業，將土地潛力轉譯為生活溫度。代表實績：久泰皇品、敦南寓邸、台北陽明、帝后花園。'],
-  ['BS', 4.5, 1.6, 1.3, 1.4, 'card', '哲邦建設', '哲於思、邦於行 為城市構築美好建築', '2008年創立至今，深耕雙北地產逾18年。代表實績：新板樂睦、誠果禾樂、內湖哲邦、海山樂高。'],
-  ['BS', 5.9, 1.6, 0.32, 1.75, 'v', '雙重國家級認證'],
-  ['BW', 0.8, 1.6, 0.72, 1.15, 'card', '智慧人臉辨識門禁系統', '你的臉就是通行鑰匙', '大門採智慧人臉辨識與活體偵測設計，降低照片或影片冒用的風險。'],
-  ['BW', 1.55, 1.6, 0.72, 1.15, 'card', 'HITACHI日立永大電梯', '每一程上行 皆是從容歸家', '結合日立技術合作與多項安全系統，從地下室到家門口，每一趟移動都更穩定、更安心。'],
-  ['BW', 2.2, 1.6, 0.28, 1.5, 'v', '智慧工程 科技生活'],
-  ['BW', 3.0, 2.25, 1.0, 0.55, 't2', '銘鋐DSB系列隔音墊', '安靜 生活中無聲的質感'],
-  ['BW', 3.0, 1.3, 0.9, 0.62, 'niche'],
-  ['BW', 4.0, 2.25, 0.9, 0.55, 't2', '膠合玻璃', '靜靜守護的溫柔許諾'],
-  ['BW', 4.0, 1.3, 0.8, 0.55, 'glass'],
-  ['BW', 5.0, 2.3, 1.0, 0.5, 't2', 'YKK AP 氣密窗', '窗戶品質 決定住宅價值'],
-  ['BW', 5.75, 1.6, 0.28, 1.5, 'v', '靜音工程 謐境生活']
+// 照片牆：[牆, 起點 s0, 終點 s1, 下緣高, 上緣高, 檔名, 離牆距離]
+const PHOTOS = [
+  ['AW', 1.94, 6.35, 0.12, 2.43, 'wall_wanxiang', 0.012],
+  ['E', 3.1, 6.6, 0.04, 2.66, 'wall_green', 0.1],
+  ['E', 6.75, 12.75, 0.0, 2.38, 'wall_bath', 0.012],
+  ['BS', 1.165, 5.155, 0.0, 2.43, 'wall_cert', 0.012],
+  ['BW', 0.0, 6.68, 0.0, 2.43, 'wall_smart', 0.012]
 ];
-// 解說點：p = 訪客站的位置，q = 解說小人出現的位置
+const LED = { x0: 1.24, x1: 3.86, y0: 1.12, y1: 2.53 };
+const STAIR = { x0: 4.2, x1: 5.3, z0: 0.15, z1: 3.1, n: 11 };
+const TABLE = { x: 2.55, z: 3.45, size: 2.4, plate: 2.16, y: 0.93 };
 const SPOT_POS = [
-  { p: [3.8, 1.9], q: [2.6, 1.0] },
-  { p: [3.6, 5.0], q: [1.9, 4.8] },
-  { p: [1.2, 3.3], q: [0.7, 4.7] },
-  { p: [6.4, 4.9], q: [7.0, 6.0] },
-  { p: [6.4, 8.2], q: [7.0, 9.3] },
-  { p: [6.4, 10.9], q: [7.0, 11.9] },
-  { p: [4.2, 11.9], q: [3.0, 12.4] },
-  { p: [1.2, 11.3], q: [0.7, 12.2] },
-  { p: [1.2, 8.0], q: [0.7, 9.0] }
+  { p: [2.55, 1.45], q: [1.2, 0.8] },
+  { p: [2.55, 5.2], q: [1.05, 5.3] },
+  { p: [0.8, 2.5], q: [0.5, 0.95] },
+  { p: [4.3, 4.9], q: [4.75, 6.3] },
+  { p: [4.2, 8.0], q: [4.7, 7.0] },
+  { p: [4.2, 11.0], q: [4.7, 12.3] },
+  { p: [2.6, 12.0], q: [3.9, 12.85] },
+  { p: [0.9, 11.9], q: [0.5, 12.9] },
+  { p: [0.95, 7.8], q: [0.8, 7.05] }
 ];
 const SPOTS = SPOT_POS.map((s, i) => Object.assign({}, s, CFG.spots[i] || { title: '解說點 ' + (i + 1), lines: [''] }));
-const START = { x: 6.0, z: 3.5, yaw: -Math.PI / 2 };
-const TABLE = { x: 3.6, z: 3.3, w: 2.7, d: 2.2 };
-const STAIRS = { x0: 6.5, x1: 7.6, z0: 0.3, z1: 3.3, n: 10 };
-const OBST = [ // 不可走區域 [x0,x1,z0,z1]
-  [TABLE.x - TABLE.w / 2, TABLE.x + TABLE.w / 2, TABLE.z - TABLE.d / 2, TABLE.z + TABLE.d / 2],
-  [6.4, 7.6, 0, 3.35], [0, 0.5, 6.15, 6.65], [3.55, 4.05, 0, 0.45], [6.9, 7.4, 12.3, 12.8]
+const START = { x: 4.55, z: 3.65, yaw: -Math.PI / 2 };
+const H2 = TABLE.size / 2;
+const OBST = [
+  [TABLE.x - H2, TABLE.x + H2, TABLE.z - H2, TABLE.z + H2],
+  [STAIR.x0 - 0.05, 5.3, 0, STAIR.z1 + 0.05], [0, 0.5, 6.35, 6.85], [2.6, 3.2, 0, 0.36], [4.75, 5.3, 12.75, 13.3]
 ];
-const BOUND = [0.05, 7.5, 0.05, 12.95];
-const R = 0.28; // 角色半徑
+const BOUND = [0.05, 5.2, 0.05, 13.25];
+const R = 0.24;
+const AV_SCALE = 0.82;
 
 const wallOf = id => WALLS.find(w => w.id === id);
 const along = (w, s) => { const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], L = Math.hypot(dx, dz); return [w.a[0] + dx * s / L, w.a[1] + dz * s / L, L]; };
 const facing = n => Math.atan2(n[0], n[1]);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ================= 走動判定與尋路 ================= */
 const free = (x, z, r = R) => {
@@ -85,14 +63,14 @@ const free = (x, z, r = R) => {
   for (const o of OBST) if (x > o[0] - r && x < o[1] + r && z > o[2] - r && z < o[3] + r) return false;
   return true;
 };
-const CS = 0.2, GX = Math.ceil(ROOM.w / CS), GZ = Math.ceil(ROOM.d / CS);
+const CS = 0.15, GX = Math.ceil(ROOM.w / CS), GZ = Math.ceil(ROOM.d / CS);
 const grid = new Uint8Array(GX * GZ);
-for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) grid[j * GX + i] = free((i + .5) * CS, (j + .5) * CS, R + 0.04) ? 1 : 0;
-const cellOf = (x, z) => [Math.min(GX - 1, Math.max(0, Math.floor(x / CS))), Math.min(GZ - 1, Math.max(0, Math.floor(z / CS)))];
-const clear = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 0.08); for (let k = 1; k <= n; k++) { const t = k / n; if (!free(ax + (bx - ax) * t, az + (bz - az) * t)) return false; } return true; };
+for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) grid[j * GX + i] = free((i + .5) * CS, (j + .5) * CS, R + 0.03) ? 1 : 0;
+const cellOf = (x, z) => [clamp(Math.floor(x / CS), 0, GX - 1), clamp(Math.floor(z / CS), 0, GZ - 1)];
+const clear = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 0.06); for (let k = 1; k <= n; k++) { const t = k / n; if (!free(ax + (bx - ax) * t, az + (bz - az) * t)) return false; } return true; };
 function nearestFree(x, z) {
   if (free(x, z)) return [x, z];
-  for (let rr = 0.1; rr < 3; rr += 0.1) for (let a = 0; a < 6.28; a += 0.3) { const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr; if (free(px, pz)) return [px, pz]; }
+  for (let rr = 0.08; rr < 3; rr += 0.08) for (let a = 0; a < 6.28; a += 0.25) { const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr; if (free(px, pz)) return [px, pz]; }
   return null;
 }
 function findPath(ax, az, bx, bz) {
@@ -121,6 +99,7 @@ function findPath(ax, az, bx, bz) {
   if (!found) return null;
   const pts = []; let k = ej * GX + ei;
   while (k !== -1 && k !== sj * GX + si) { pts.unshift([(k % GX + .5) * CS, (((k / GX) | 0) + .5) * CS]); k = from[k]; }
+  if (!pts.length) return [[bx, bz]];
   pts[pts.length - 1] = [bx, bz];
   const out = []; let cx = ax, cz = az, idx = 0;
   while (idx < pts.length) { let far = idx; for (let m = pts.length - 1; m > idx; m--) if (clear(cx, cz, pts[m][0], pts[m][1])) { far = m; break; } out.push(pts[far]); [cx, cz] = pts[far]; idx = far + 1; }
@@ -133,214 +112,284 @@ const renderer = new T.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 renderer.outputEncoding = T.sRGBEncoding;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-const scene = new T.Scene(); scene.background = new T.Color(0xe9e4da);
-const camera = new T.PerspectiveCamera(60, 1, 0.05, 120);
+const scene = new T.Scene(); scene.background = new T.Color(0xe6e1d8);
+const camera = new T.PerspectiveCamera(62, 1, 0.03, 80);
+const MAXANI = renderer.capabilities.getMaxAnisotropy();
 
-scene.add(new T.HemisphereLight(0xfff8ee, 0x8f877a, 0.72));
-const sun = new T.DirectionalLight(0xfff4e2, 0.5);
-sun.position.set(5.2, 9, 8); sun.target.position.set(3.8, 0, 6.5);
+scene.add(new T.HemisphereLight(0xfffaf2, 0x8f877a, 0.78));
+const sun = new T.DirectionalLight(0xfff4e2, 0.48);
+sun.position.set(4.2, 9, 8); sun.target.position.set(2.65, 0, 6.6);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 });
-sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 26 });
+sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0004;
 scene.add(sun, sun.target);
-[[3.8, 3.2], [3.8, 9.8]].forEach(p => { const l = new T.PointLight(0xffe2b8, 0.35, 9, 2); l.position.set(p[0], 2.8, p[1]); scene.add(l); });
+const tableLight = new T.PointLight(0xfff0d8, 0.5, 4, 2); tableLight.position.set(TABLE.x, 2.6, TABLE.z); scene.add(tableLight);
+const roomLight = new T.PointLight(0xffe6c4, 0.3, 8, 2); roomLight.position.set(2.65, 2.6, 9.9); scene.add(roomLight);
 
 const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+const SERIF = '"Noto Serif TC","Songti TC","PMingLiU",serif';
 function ctex(w, h, fn) {
   const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(w)); c.height = Math.max(2, Math.round(h));
   const g = c.getContext('2d'); fn(g, c.width, c.height);
-  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
-}
-function wrap(g, text, x, y, maxW, lh, maxLines) {
-  let line = '', n = 0;
-  for (const ch of [...text]) {
-    if (g.measureText(line + ch).width > maxW) { g.fillText(line, x, y + n * lh); line = ch; n++; if (n >= maxLines) return n; }
-    else line += ch;
-  }
-  if (line) { g.fillText(line, x, y + n * lh); n++; }
-  return n;
+  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = MAXANI; return t;
 }
 const rrect = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
-function photoFill(g, x, y, w, h, col, seed) {
-  let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
-  const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#c8dcef'); gr.addColorStop(.55, col); gr.addColorStop(1, '#55604f');
-  g.fillStyle = gr; g.fillRect(x, y, w, h);
-  for (let i = 0; i < 9; i++) { const bw = w * (0.06 + rnd() * 0.1), bh = h * (0.25 + rnd() * 0.6); g.fillStyle = `rgba(${200 + rnd() * 55 | 0},${205 + rnd() * 50 | 0},${215 + rnd() * 40 | 0},.75)`; g.fillRect(x + rnd() * (w - bw), y + h - bh, bw, bh); }
+const loader = new T.TextureLoader();
+let pending = 0, loaded = 0, ready = false;
+function progress() { const el = $('loadtxt'); if (el && !ready) el.textContent = `空間載入中… ${Math.round(loaded / Math.max(1, pending) * 100)}%`; }
+function photo(src, cb) {
+  pending++;
+  return loader.load(src, t => { t.encoding = T.sRGBEncoding; t.anisotropy = MAXANI; t.needsUpdate = true; loaded++; progress(); if (cb) cb(t); }, undefined, () => { loaded++; progress(); });
 }
-const LED_LABELS = ['華江橋', '雙園河濱公園', '淡水河', '萬板大橋', '環河快速道路', '中興橋', '忠孝橋', '西門町商圈', '台北雙子星', '捷運龍山寺站', '新光摩天大樓', '萬華車站', '台大醫院', '萬象の丘', '中正紀念堂', '植物園', '建國中學', '捷運廈安站', '南機場商圈', '台北101', '青年公園', '光復大橋', '中正橋', '新店溪', '水源快速道路', '華中河濱公園', '果菜批發市場', '華中橋'];
-const DRAW = {
-  card(g, w, h, title, sub, body) {
-    g.fillStyle = '#fbfaf7'; rrect(g, 0, 0, w, h, w * 0.05); g.fill();
-    const f = Math.min(w * 0.085, h * 0.12), px = w * 0.07;
-    g.fillStyle = '#1e2a34'; g.font = `900 ${f}px ${FONT}`; g.fillText(title, px, h * 0.06 + f, w - px * 2);
-    g.font = `700 ${f * 0.62}px ${FONT}`; g.fillStyle = '#33424d'; g.fillText(sub || '', px, h * 0.06 + f * 1.85, w - px * 2);
-    const top = h * 0.06 + f * 2.6, tall = h > w * 1.1;
-    const tw = tall ? w - px * 2 : (body ? w * 0.6 : w * 0.5);
-    g.font = `400 ${f * 0.42}px ${FONT}`; g.fillStyle = '#4c5258';
-    const n = body ? wrap(g, body, px, top, tw, f * 0.66, tall ? 6 : 9) : 0;
-    if (tall) photoFill(g, px, Math.max(h * 0.5, top + n * f * 0.66 + 10), w - px * 2, h * 0.4, '#6d8fb0', title.length);
-    else photoFill(g, w * 0.7, top - f * 0.3, w * 0.23, h - top - h * 0.06, '#7d9cb8', title.length);
-  },
-  photo(g, w, h, col, cap) { photoFill(g, 0, 0, w, h, col, cap.length * 7); g.fillStyle = 'rgba(255,255,255,.9)'; g.font = `500 ${h * 0.06}px ${FONT}`; g.fillText(cap, w * 0.03, h * 0.95); },
-  v(g, w, h, t) { const ch = [...t]; const f = Math.min(w * 0.82, h / ch.length * 0.92); g.fillStyle = '#2a2a2a'; g.font = `900 ${f}px ${FONT}`; g.textAlign = 'center'; ch.forEach((c, i) => g.fillText(c, w / 2, (i + 0.88) * h / ch.length)); },
-  t(g, w, h, t) { g.fillStyle = '#2a2a2a'; g.font = `900 ${h * 0.7}px ${FONT}`; g.textAlign = 'center'; g.fillText(t, w / 2, h * 0.78, w); },
-  t2(g, w, h, t, s) { g.fillStyle = '#1d3f7a'; g.font = `900 ${h * 0.32}px ${FONT}`; g.fillText(t, 4, h * 0.38, w - 8); g.fillStyle = '#2a2a2a'; g.font = `700 ${h * 0.23}px ${FONT}`; g.fillText(s, 4, h * 0.78, w - 8); },
-  tiles(g, w, h) { const c = ['#e9e7e2', '#ddd8cf', '#8e918d', '#c7bfae'], lab = ['浴室壁磚', '室內地磚', '陽台地磚', '浴室地磚'];
-    [[0, 0, .5, .5], [.5, 0, .5, 1], [0, .5, .25, .5], [.25, .5, .25, .5]].forEach((r, i) => { g.fillStyle = c[i]; g.fillRect(r[0] * w + 3, r[1] * h + 3, r[2] * w - 6, r[3] * h - 6); g.fillStyle = '#555'; g.font = `500 ${h * 0.045}px ${FONT}`; g.fillText(lab[i], r[0] * w + 10, r[1] * h + h * 0.07); }); },
-  niche(g, w, h) { g.fillStyle = '#efe9e0'; g.fillRect(0, 0, w, h); g.fillStyle = '#d9d0c2'; g.fillRect(w * .06, h * .06, w * .88, h * .88); g.fillStyle = '#8f8a82'; g.fillRect(w * .18, h * .5, w * .25, h * .38); g.fillRect(w * .57, h * .5, w * .25, h * .38); g.fillStyle = '#3a3a3a'; g.fillRect(w * .1, h * .35, w * .04, h * .55); },
-  glass(g, w, h) { g.fillStyle = '#f7f8f8'; rrect(g, 0, 0, w, h, 14); g.fill(); g.fillStyle = 'rgba(140,190,215,.55)'; g.beginPath(); g.moveTo(w * .15, h * .1); g.lineTo(w * .55, h * .2); g.lineTo(w * .55, h * .95); g.lineTo(w * .15, h * .85); g.fill();
-    g.fillStyle = '#d33'; g.fillRect(w * .05, h * .55, w * .3, h * .05); g.fillStyle = '#4a4'; g.fillRect(w * .4, h * .55, w * .3, h * .05);
-    ['安全', '隔音', '節能'].forEach((t, i) => { g.fillStyle = '#29a9c9'; g.beginPath(); g.arc(w * .83, h * (.22 + i * .28), h * .11, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${h * .07}px ${FONT}`; g.textAlign = 'center'; g.fillText(t, w * .83, h * (.245 + i * .28)); g.textAlign = 'left'; }); },
-  screen(g, w, h) {
-    let gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1767d0'); gr.addColorStop(.5, '#58b0ef'); gr.addColorStop(.57, '#9ab0bd'); gr.addColorStop(1, '#6e8a78');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#4d6e86'; g.beginPath(); g.moveTo(0, h * .58); for (let x = 0; x <= w; x += w / 30) g.lineTo(x, h * (.555 + Math.sin(x * .02) * .012)); g.lineTo(w, h * .6); g.lineTo(0, h * .6); g.fill();
-    for (let i = 0; i < 520; i++) { const x = Math.random() * w, y = h * (0.58 + Math.pow(Math.random(), .8) * 0.34); g.fillStyle = Math.random() < .5 ? '#d8dfe4' : '#b9c4cb'; g.fillRect(x, y, 2 + Math.random() * 6, 3 + Math.random() * 9); }
-    g.fillStyle = '#2f86d8'; g.beginPath(); g.ellipse(w * .1, h * .78, w * .13, h * .08, .2, 0, 7); g.ellipse(w * .9, h * .68, w * .11, h * .04, 0, 0, 7); g.fill();
-    g.fillStyle = '#3d9a45'; g.beginPath(); g.ellipse(w * .82, h * .86, w * .17, h * .07, -.2, 0, 7); g.ellipse(w * .09, h * .9, w * .1, h * .05, 0, 0, 7); g.fill();
-    const lg = g.createLinearGradient(0, h * .2, 0, h * .7); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(255,255,255,.95)');
-    g.fillStyle = lg; g.fillRect(w * .486, h * .2, w * .012, h * .5);
-    g.font = `700 ${h * 0.03}px ${FONT}`; g.textAlign = 'center';
-    LED_LABELS.forEach((t, i) => {
-      const x = w * (0.05 + i * 0.033), hero = t === '萬象の丘';
-      g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, h * (hero ? .3 : .22)); g.lineTo(x, h * .56); g.stroke();
-      g.fillStyle = hero ? '#ffe36a' : '#fff'; g.font = `${hero ? 900 : 700} ${h * (hero ? .05 : .028)}px ${FONT}`;
-      [...t].forEach((c, k) => g.fillText(c, x, h * 0.05 + k * h * (hero ? .055 : .031)));
-    });
-  },
-  green(g, w, h) {
-    g.fillStyle = '#1d4724'; g.fillRect(0, 0, w, h);
-    const cs = ['#2f6b33', '#3f8a3c', '#5aa24a', '#24572a', '#6db55a', '#7b3c4f', '#89b86d', '#356f3a'];
-    for (let i = 0; i < 9000; i++) { g.fillStyle = cs[(Math.random() * cs.length) | 0]; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 3 + Math.random() * 11, 2 + Math.random() * 6, Math.random() * 3, 0, 7); g.fill(); }
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 6;
-    g.font = `900 ${w * 0.075}px ${FONT}`; g.fillText('24000坪 植物園森鄰', w / 2, h * 0.2);
-    g.font = `700 ${w * 0.03}px ${FONT}`; g.fillText('轉　身　萬　象　　境　入　自　然', w / 2, h * 0.27);
-  },
-  north(g, w, h) {
-    g.fillStyle = '#f3f0ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#d9c4a1'; const p = w / 7.6;
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(1.9 * p, 0); g.lineTo(0.35 * p, h * 0.5); g.lineTo(1.9 * p, h); g.lineTo(0, h); g.closePath(); g.fill();
-    g.strokeStyle = '#7d6d55'; g.lineWidth = 2; g.strokeRect(0.7 * p, h * 0.27, 0.9 * p, h * 0.73);
-  }
-};
-const basic = (tex, tr) => new T.MeshBasicMaterial({ map: tex, transparent: !!tr, toneMapped: false });
 const std = (c, r = 0.85, m = 0) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
 const shade = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
+function addBox(w, h, d, c, x, y, z, par = scene) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), typeof c === 'number' ? std(c) : c); m.position.set(x, y, z); par.add(m); return m; }
 
-// 地板
-const carpet = ctex(512, 512, (g, w, h) => { g.fillStyle = '#a49e93'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { g.fillStyle = Math.random() < .5 ? '#b4aea3' : '#938d82'; g.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6); } });
-carpet.wrapS = carpet.wrapT = T.RepeatWrapping; carpet.repeat.set(3, 5);
+// 地毯
+const carpet = ctex(512, 512, (g, w, h) => { g.fillStyle = '#9e978c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 30000; i++) { const v = Math.random(); g.fillStyle = v < .33 ? '#b2ab9f' : v < .66 ? '#8c867b' : '#a7a195'; g.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6); } });
+carpet.wrapS = carpet.wrapT = T.RepeatWrapping; carpet.repeat.set(4, 10);
 const floor = new T.Mesh(new T.PlaneGeometry(ROOM.w, ROOM.d), new T.MeshStandardMaterial({ map: carpet, roughness: 1 }));
 floor.rotation.x = -Math.PI / 2; floor.position.set(ROOM.w / 2, 0, ROOM.d / 2); floor.receiveShadow = true; scene.add(floor);
-const plinth = new T.Mesh(new T.BoxGeometry(ROOM.w + 1.2, 0.3, ROOM.d + 1.2), std(0xd9d2c4)); plinth.position.set(ROOM.w / 2, -0.16, ROOM.d / 2); scene.add(plinth);
+addBox(ROOM.w + 1.2, 0.3, ROOM.d + 1.2, 0xd9d2c4, ROOM.w / 2, -0.16, ROOM.d / 2);
 
-// 牆、燈帶、展板
+// 牆
 const wallGroups = {};
 for (const w of WALLS) {
   const [, , L] = along(w, 0), grp = new T.Group(), ry = facing(w.n);
   const m = new T.Mesh(new T.BoxGeometry(L + 0.24, ROOM.h, 0.12), std(w.c, 0.95));
   m.position.set((w.a[0] + w.b[0]) / 2 - w.n[0] * 0.06, ROOM.h / 2, (w.a[1] + w.b[1]) / 2 - w.n[1] * 0.06); m.rotation.y = ry; m.receiveShadow = true; grp.add(m);
-  if (w.strip) [0.09, 2.62].forEach(y => {
-    const [x, z] = along(w, (w.strip[0] + w.strip[1]) / 2);
-    const st = new T.Mesh(new T.BoxGeometry(w.strip[1] - w.strip[0], y < 1 ? 0.16 : 0.1, 0.05), new T.MeshBasicMaterial({ color: 0xffdcaa, toneMapped: false }));
-    st.position.set(x + w.n[0] * 0.03, y, z + w.n[1] * 0.03); st.rotation.y = ry; grp.add(st);
-    const glow = new T.Mesh(new T.PlaneGeometry(w.strip[1] - w.strip[0], 0.7), new T.MeshBasicMaterial({ map: glowTex(), transparent: true, depthWrite: false, toneMapped: false, opacity: .55 }));
-    glow.position.set(x + w.n[0] * 0.012, y < 1 ? 0.4 : 2.3, z + w.n[1] * 0.012); glow.rotation.y = ry; if (y > 1) glow.rotation.z = Math.PI; grp.add(glow);
-  });
   grp.userData = { c: [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], n: w.n };
   wallGroups[w.id] = grp; scene.add(grp);
 }
-function glowTex() { if (!glowTex.t) glowTex.t = ctex(8, 128, (g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(255,214,150,.9)'); gr.addColorStop(1, 'rgba(255,214,150,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }); return glowTex.t; }
-{ const p = new T.Mesh(new T.PlaneGeometry(ROOM.w, ROOM.h), basic(ctex(1520, 600, DRAW.north))); p.material = new T.MeshStandardMaterial({ map: p.material.map, roughness: .95 }); p.position.set(ROOM.w / 2, ROOM.h / 2, 0.004); p.receiveShadow = true; wallGroups.AN.add(p); }
-
-let screenMat = null;
-for (const it of ITEMS) {
-  const w = wallOf(it[0]), [x, z] = along(w, it[1]), k = it[5], pw = it[3], ph = it[4], ry = facing(w.n);
-  const res = k === 'green' ? 300 : k === 'screen' ? 560 : k === 'v' || k === 't' || k === 't2' ? 460 : 620;
-  const tex = ctex(pw * res, ph * res, (g, cw, ch) => DRAW[k](g, cw, ch, it[6], it[7], it[8]));
-  const tr = k === 'v' || k === 't' || k === 't2';
-  const off = k === 'green' ? 0.09 : k === 'niche' ? 0.006 : 0.03;
-  const mat = tr ? basic(tex, true) : (k === 'screen' ? basic(tex) : new T.MeshStandardMaterial({ map: tex, roughness: .7, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: k === 'card' ? 0.25 : 0.08 }));
-  const p = new T.Mesh(new T.PlaneGeometry(pw, ph), mat);
-  p.position.set(x + w.n[0] * off, it[2], z + w.n[1] * off); p.rotation.y = ry; wallGroups[w.id].add(p);
-  if (k === 'screen') screenMat = mat;
-  if (k === 'card' || k === 'screen' || k === 'glass') {
-    const halo = new T.Mesh(new T.PlaneGeometry(pw + 0.12, ph + 0.12), new T.MeshBasicMaterial({ color: k === 'screen' ? 0x1a1a1a : 0xffe0aa, toneMapped: false }));
-    halo.position.set(x + w.n[0] * (off - 0.012), it[2], z + w.n[1] * (off - 0.012)); halo.rotation.y = ry; wallGroups[w.id].add(halo);
-    if (k !== 'screen') { const back = new T.Mesh(new T.BoxGeometry(pw, ph, 0.02), std(0xfbfaf7)); back.position.set(x + w.n[0] * (off - 0.011), it[2], z + w.n[1] * (off - 0.011)); back.rotation.y = ry; wallGroups[w.id].add(back); }
-  }
-  if (k === 'green') { const fr = new T.Mesh(new T.BoxGeometry(pw + 0.1, ph + 0.05, 0.08), new T.MeshBasicMaterial({ color: 0xfff1d6, toneMapped: false })); fr.position.set(x + w.n[0] * 0.04, it[2], z + w.n[1] * 0.04); fr.rotation.y = ry; wallGroups[w.id].add(fr); }
+function onWall(id, s0, s1, y0, y1, mat, off) {
+  const w = wallOf(id), [x, z] = along(w, (s0 + s1) / 2);
+  const p = new T.Mesh(new T.PlaneGeometry(s1 - s0, y1 - y0), mat);
+  p.position.set(x + w.n[0] * off, (y0 + y1) / 2, z + w.n[1] * off); p.rotation.y = facing(w.n);
+  wallGroups[id].add(p); return p;
 }
-// LED 影片：若 assets/led.mp4 存在就自動播放
+const photoMat = src => new T.MeshBasicMaterial({ map: photo('assets/photo/' + src + '.jpg'), toneMapped: false });
+for (const p of PHOTOS) onWall(p[0], p[1], p[2], p[3], p[4], photoMat(p[5]), p[6]);
+// 綠牆外框（燈光邊框）
+{ const w = wallOf('E'), [x, z] = along(w, 4.85);
+  addBox(0.09, 2.72, 3.6, new T.MeshBasicMaterial({ color: 0xfff1d8, toneMapped: false }), x - 0.045, 1.36, z, wallGroups.E); }
+// 燈帶（照片沒涵蓋的牆段補上）
+const stripMat = new T.MeshBasicMaterial({ color: 0xffdcaa, toneMapped: false });
+function strip(id, s0, s1, y, h) { const w = wallOf(id), [x, z] = along(w, (s0 + s1) / 2); const m = addBox(s1 - s0, h, 0.04, stripMat, x + w.n[0] * 0.02, y, z + w.n[1] * 0.02, wallGroups[id]); m.rotation.y = facing(w.n); }
+strip('AW', 0, 1.94, 2.33, 0.1); strip('AW', 0, 1.94, 0.08, 0.14); strip('AW', 6.35, 6.6, 2.33, 0.1); strip('AW', 6.35, 6.6, 0.08, 0.14);
+strip('BS', 0, 1.165, 2.36, 0.08); strip('BS', 0, 1.165, 0.08, 0.14); strip('E', 12.75, 13.3, 2.33, 0.08); strip('E', 12.75, 13.3, 0.08, 0.14);
+
+// 北牆（LED 牆）：米色斜角＋暗門＋LED 螢幕
+{ const t = ctex(1060, 570, (g, w, h) => {
+    const p = w / 5.3, Y = m => h - m * h / ROOM.h;
+    g.fillStyle = '#ebe7e0'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d2b48c';
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(1.08 * p, 0); g.lineTo(0, Y(1.55)); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(0, Y(1.55)); g.lineTo(1.15 * p, Y(0.17)); g.lineTo(1.15 * p, h); g.lineTo(0, h); g.closePath(); g.fill();
+    g.strokeStyle = '#6f6150'; g.lineWidth = 2; g.strokeRect(0.24 * p, Y(2.12), 0.91 * p, Y(0) - Y(2.12));
+    g.fillStyle = '#f4f1ec'; g.fillRect(0, Y(0.1), w, h - Y(0.1));
+  });
+  onWall('AN', 0, 5.3, 0, ROOM.h, new T.MeshStandardMaterial({ map: t, roughness: .95 }), 0.004);
+  const screen = onWall('AN', LED.x0, LED.x1, LED.y0, LED.y1, new T.MeshBasicMaterial({ map: photo('assets/photo/led.jpg'), toneMapped: false }), 0.035);
+  window.__screenMat = screen.material;
+  addBox(LED.x1 - LED.x0 + 0.04, LED.y1 - LED.y0 + 0.04, 0.03, 0x111111, (LED.x0 + LED.x1) / 2, (LED.y0 + LED.y1) / 2, 0.015, wallGroups.AN);
+}
+// LED 影片（assets/led.mp4 存在時自動播放）
 (() => {
   const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.src = 'assets/led.mp4';
-  v.addEventListener('canplay', () => { if (!screenMat || screenMat.userData.video) return; const vt = new T.VideoTexture(v); vt.encoding = T.sRGBEncoding; screenMat.map = vt; screenMat.needsUpdate = true; screenMat.userData.video = v; v.play().catch(() => {}); }, { once: true });
-  v.addEventListener('error', () => {}); window.__ledVideo = v;
+  v.addEventListener('canplay', () => { const m = window.__screenMat; if (!m || m.userData.video) return; const vt = new T.VideoTexture(v); vt.encoding = T.sRGBEncoding; m.map = vt; m.needsUpdate = true; m.userData.video = v; v.play().catch(() => {}); }, { once: true });
+  v.addEventListener('error', () => {});
 })();
-
 // 柱子
-shade(addBox(0.5, ROOM.h, 0.5, 0xf3f0ea, 0.25, ROOM.h / 2, 6.4));
-function addBox(w, h, d, c, x, y, z, par = scene) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), std(c)); m.position.set(x, y, z); par.add(m); return m; }
+shade(addBox(0.5, ROOM.h, 0.5, 0xe9e6e0, 0.25, ROOM.h / 2, 6.6));
 
-// 隔音體驗窗（可開關）
+// 隔音體驗窗（疊在照片中的窗戶位置，可開關）
 const win = new T.Group(); {
-  const w = wallOf('BW'), [x, z] = along(w, 5.0);
-  win.position.set(x, 1.38, z); win.rotation.y = facing(w.n); wallGroups.BW.add(win);
-  const fw = 0.98, fh = 0.66;
-  const back = new T.Mesh(new T.PlaneGeometry(fw, fh), new T.MeshBasicMaterial({ map: ctex(256, 180, (g, W, H) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2a2f36'); gr.addColorStop(1, '#0e1013'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,210,140,.5)'; for (let i = 0; i < 18; i++) g.fillRect(Math.random() * W, H * .45 + Math.random() * H * .4, 3, 3); }) }));
-  back.position.z = 0.01; win.add(back);
-  const frm = std(0x3d2716, 0.6);
-  [[fw + 0.08, 0.05, 0, fh / 2], [fw + 0.08, 0.05, 0, -fh / 2], [0.05, fh, -fw / 2, 0], [0.05, fh, fw / 2, 0], [0.04, fh, 0, 0]].forEach(b => { const m = new T.Mesh(new T.BoxGeometry(b[0], b[1], 0.09), frm); m.position.set(b[2], b[3], 0.045); win.add(m); });
-  const glassM = new T.MeshStandardMaterial({ color: 0x9fb4c0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.35 });
-  win.userData.panes = [-1, 1].map(s => { const pg = new T.Group(); const gl = new T.Mesh(new T.PlaneGeometry(fw / 2 - 0.04, fh - 0.04), glassM); pg.add(gl);
-    [[fw / 2 - 0.02, 0.035, 0, (fh - 0.04) / 2], [fw / 2 - 0.02, 0.035, 0, -(fh - 0.04) / 2], [0.035, fh - 0.04, -(fw / 4 - 0.01), 0], [0.035, fh - 0.04, fw / 4 - 0.01, 0]].forEach(b => { const m = new T.Mesh(new T.BoxGeometry(b[0], b[1], 0.03), frm); m.position.set(b[2], b[3], 0); pg.add(m); });
+  const w = wallOf('BW'), [x, z] = along(w, 5.51);
+  win.position.set(x + 0.01, 0.98, z); win.rotation.y = facing(w.n); wallGroups.BW.add(win);
+  const fw = 0.92, fh = 0.62, frm = std(0x3a2414, 0.55);
+  const back = new T.Mesh(new T.PlaneGeometry(fw, fh), new T.MeshBasicMaterial({ map: ctex(256, 180, (g, W, H) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#30363d'); gr.addColorStop(1, '#0e1013'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,210,140,.45)'; for (let i = 0; i < 16; i++) g.fillRect(Math.random() * W, H * .5 + Math.random() * H * .35, 3, 3); }) }));
+  back.position.z = 0.008; win.add(back);
+  [[fw + 0.06, 0.045, 0, fh / 2], [fw + 0.06, 0.045, 0, -fh / 2], [0.045, fh, -fw / 2, 0], [0.045, fh, fw / 2, 0]].forEach(b => { const m = new T.Mesh(new T.BoxGeometry(b[0], b[1], 0.08), frm); m.position.set(b[2], b[3], 0.04); win.add(m); });
+  const glassM = new T.MeshStandardMaterial({ color: 0xa9bcc6, roughness: 0.05, metalness: 0.25, transparent: true, opacity: 0.32 });
+  win.userData.panes = [-1, 1].map(s => { const pg = new T.Group(); pg.add(new T.Mesh(new T.PlaneGeometry(fw / 2 - 0.03, fh - 0.04), glassM));
+    [[fw / 2 - 0.02, 0.03, 0, (fh - 0.04) / 2], [fw / 2 - 0.02, 0.03, 0, -(fh - 0.04) / 2], [0.03, fh - 0.04, -(fw / 4 - 0.01), 0], [0.03, fh - 0.04, fw / 4 - 0.01, 0]].forEach(b => { const m = new T.Mesh(new T.BoxGeometry(b[0], b[1], 0.025), frm); m.position.set(b[2], b[3], 0); pg.add(m); });
     pg.position.set(s * fw / 4, 0, s < 0 ? 0.06 : 0.035); win.add(pg); return pg; });
+  const handle = new T.Mesh(new T.BoxGeometry(0.018, 0.09, 0.025), std(0xc9b18a, .4, .6)); handle.position.set(fw / 4 - 0.03, 0, 0.02); win.userData.panes[0].add(handle);
   win.userData.open = 0; win.userData.goal = 0;
-  const handle = new T.Mesh(new T.BoxGeometry(0.02, 0.1, 0.03), std(0xc9b18a, .4, .6)); handle.position.set(-0.03, 0, 0.08); win.userData.panes[0].add(handle);
 }
 
-// 樓梯
-for (let i = 0; i < STAIRS.n; i++) { const d = (STAIRS.z1 - STAIRS.z0) / STAIRS.n, h = 0.17 * (i + 1); shade(addBox(STAIRS.x1 - STAIRS.x0, h, d, 0xdcd8d0, (STAIRS.x0 + STAIRS.x1) / 2, h / 2, STAIRS.z1 - d * (i + 0.5))); }
-{ const sh = new T.Shape(); sh.moveTo(STAIRS.z1 + 0.05, 0); sh.lineTo(STAIRS.z0 - 0.3, 0); sh.lineTo(STAIRS.z0 - 0.3, 2.95); sh.lineTo(STAIRS.z1 + 0.05, 1.05); sh.closePath();
-  const m = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false }), std(0xd2b98f)); m.rotation.y = -Math.PI / 2; m.position.set(STAIRS.x0, 0, 0); shade(m); scene.add(m);
-  const led = new T.Mesh(new T.BoxGeometry(0.02, 0.03, 3.4), new T.MeshBasicMaterial({ color: 0xffdcaa, toneMapped: false })); led.position.set(STAIRS.x0 - 0.11, 1.95, 1.75); led.rotation.x = Math.atan2(2.95 - 1.05, STAIRS.z1 - STAIRS.z0 + 0.35); scene.add(led);
-  const ex = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 0.45, 16), std(0xc8282a, .4)); ex.position.set(7.35, 1.95, 0.45); scene.add(ex); }
-
-// 沙盤
-const sand = new T.Group(); sand.position.set(TABLE.x, 0, TABLE.z); scene.add(sand); {
-  shade(addBox(TABLE.w - 0.2, 0.82, TABLE.d - 0.2, 0xd8c19b, 0, 0.41, 0, sand));
-  const top = new T.Mesh(new T.BoxGeometry(TABLE.w, 0.16, TABLE.d), new T.MeshStandardMaterial({ map: ctex(512, 420, (g, w, h) => { g.fillStyle = '#f4f2ef'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,120,120,.35)'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(Math.random() * w, 0); g.bezierCurveTo(Math.random() * w, h * .3, Math.random() * w, h * .7, Math.random() * w, h); g.stroke(); } }), roughness: .3 }));
-  top.position.y = 0.9; shade(top); sand.add(top);
-  const plate = new T.Mesh(new T.PlaneGeometry(TABLE.w - 0.24, TABLE.d - 0.24), new T.MeshStandardMaterial({ roughness: .9, map: ctex(700, 570, (c, w, h) => {
-    c.fillStyle = '#d8c3a0'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#7fb2c6'; c.lineWidth = 44; c.lineCap = 'round'; c.beginPath(); c.moveTo(-30, h * .78); c.bezierCurveTo(w * .3, h * 1.05, w * .42, h * .62, w * .16, h * .22); c.lineTo(w * .3, -30); c.stroke();
-    c.strokeStyle = '#c4ab80'; c.lineWidth = 12; c.beginPath(); c.moveTo(0, h * .55); c.quadraticCurveTo(w * .6, h * .62, w, h * .35); c.stroke();
-    c.strokeStyle = '#8f7ad6'; c.lineWidth = 6; c.beginPath(); c.moveTo(w * .8, 0); c.lineTo(w * .72, h); c.stroke();
-    for (let i = 0; i < 900; i++) { c.fillStyle = Math.random() < .5 ? '#5f9f4c' : '#86b86a'; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 5, 0, 7); c.fill(); } }) }));
-  plate.rotation.x = -Math.PI / 2; plate.position.y = 0.981; plate.receiveShadow = true; sand.add(plate);
-  const bm = std(0xd7bf98), lm = new T.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffcf5a, emissiveIntensity: .7 });
-  const box = new T.BoxGeometry(1, 1, 1);
-  for (let i = 0; i < 230; i++) { const w = 0.05 + Math.random() * 0.1, h = 0.03 + Math.random() * 0.09, x = (Math.random() - .5) * (TABLE.w - 0.42), z = (Math.random() - .5) * (TABLE.d - 0.42); if (Math.hypot(x, z) < 0.18) continue; const m = new T.Mesh(box, Math.random() < .12 ? lm : bm); m.scale.set(w, h, w); m.position.set(x, 0.98 + h / 2, z); m.castShadow = true; sand.add(m); }
-  const tw = new T.Mesh(new T.BoxGeometry(0.17, 0.66, 0.17), new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff3ff, emissiveIntensity: .9 })); tw.position.set(0, 1.31, 0); tw.castShadow = true; sand.add(tw);
-  [[0.88, -0.58, 0.55], [1.0, -0.47, 0.48]].forEach(p => { const t = new T.Mesh(new T.CylinderGeometry(0.05, 0.07, p[2], 14), lm); t.position.set(p[0], 0.98 + p[2] / 2, p[1]); sand.add(t); });
+// 樓梯（沿東牆往北上樓）＋米色斜牆＋燈條
+const stairWall = [];
+{ const d = (STAIR.z1 - STAIR.z0) / STAIR.n, sm = std(0xdedad3, 0.6);
+  for (let i = 0; i < STAIR.n; i++) { const h = 0.165 * (i + 1); shade(addBox(STAIR.x1 - STAIR.x0, h, d, sm, (STAIR.x0 + STAIR.x1) / 2, h / 2, STAIR.z1 - d * (i + 0.5))); addBox(STAIR.x1 - STAIR.x0, 0.012, 0.02, 0xbdb6aa, (STAIR.x0 + STAIR.x1) / 2, h, STAIR.z1 - d * i - 0.01); }
+  const sh = new T.Shape(); sh.moveTo(STAIR.z1 + 0.05, 0); sh.lineTo(0, 0); sh.lineTo(0, ROOM.h); sh.lineTo(STAIR.z1 + 0.05, 1.0); sh.closePath();
+  const m = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false }), std(0xd2b68f, 0.8)); m.rotation.y = -Math.PI / 2; m.position.set(STAIR.x0, 0, 0); shade(m); scene.add(m); stairWall.push(m);
+  const len = Math.hypot(STAIR.z1 + 0.05, ROOM.h - 1.0), led = addBox(0.02, 0.03, len, stripMat, STAIR.x0 - 0.105, (ROOM.h + 1.0) / 2 - 0.08, (STAIR.z1 + 0.05) / 2);
+  led.rotation.x = Math.atan2(ROOM.h - 1.0, STAIR.z1 + 0.05); stairWall.push(led);
+  const ex = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 0.45, 16), std(0xc8282a, .4)); ex.position.set(5.1, 2.1, 0.3); scene.add(ex);
 }
-// 空氣清淨機
-shade(addBox(0.4, 0.72, 0.26, 0xb7b4ad, 3.8, 0.36, 0.26));
-{ const d = new T.Group(); d.position.set(7.15, 0, 12.55); const b = new T.Mesh(new T.CylinderGeometry(0.21, 0.21, 0.55, 28), std(0xa8804f, .5, .3)); b.position.y = 0.28; const t = new T.Mesh(new T.CylinderGeometry(0.25, 0.2, 0.22, 28), std(0x2a2d3a, .4)); t.position.y = 0.66; d.add(b, t); shade(d); scene.add(d); }
-// 擴香瓶
-[[0.25, 12.75], [7.35, 0.6]].forEach(p => { const v = new T.Mesh(new T.SphereGeometry(0.06, 12, 10), std(0x3a2414, .2)); v.position.set(p[0], 0.06, p[1]); scene.add(v); });
+// 空氣清淨機（Panasonic 在螢幕下、dyson 在展間角落）
+{ const g = new T.Group(); g.position.set(2.9, 0, 0.2); addBox(0.48, 0.66, 0.3, std(0xb9b6ae, .5, .2), 0, 0.33, 0, g); addBox(0.46, 0.08, 0.28, 0x1f3a6e, 0, 0.62, 0.01, g); shade(g); scene.add(g); }
+{ const d = new T.Group(); d.position.set(5.0, 0, 13.0); const b = new T.Mesh(new T.CylinderGeometry(0.21, 0.21, 0.55, 28), std(0xa8804f, .5, .3)); b.position.y = 0.28; const t = new T.Mesh(new T.CylinderGeometry(0.25, 0.2, 0.22, 28), std(0x23252f, .4)); t.position.y = 0.66; d.add(b, t); shade(d); scene.add(d); }
+[[0.25, 13.1], [4.1, 0.25]].forEach(p => { const v = new T.Mesh(new T.SphereGeometry(0.06, 12, 10), std(0x3a2414, .2)); v.position.set(p[0], 0.06, p[1]); scene.add(v); });
 
-// 天花板與軌道燈（鳥瞰時隱藏）
+// 天花板、軌道燈、冷氣出風口（鳥瞰與沙盤模式隱藏）
 const ceil = new T.Group(); scene.add(ceil); {
-  const c = new T.Mesh(new T.PlaneGeometry(ROOM.w, ROOM.d), std(0xf7f6f3, 1)); c.rotation.x = Math.PI / 2; c.position.set(ROOM.w / 2, ROOM.h, ROOM.d / 2); ceil.add(c);
-  addBox(ROOM.w, 0.32, 0.45, 0xf7f6f3, ROOM.w / 2, ROOM.h - 0.16, ROOM.split, ceil);
-  addBox(5.4, 0.05, 0.3, 0xdddddd, 3.6, ROOM.h - 0.38, 0.85, ceil);
-  const head = new T.CylinderGeometry(0.035, 0.035, 0.13, 10), hm = std(0xf4f4f4, .4);
-  [[1.6, 0.4, 12.6], [3.8, 0.4, 12.6], [5.9, 0.4, 12.6], [2.2, 6.9, 12.6], [5.4, 6.9, 12.6]].forEach(r => {
+  const c = new T.Mesh(new T.PlaneGeometry(ROOM.w, ROOM.d), std(0xf6f5f2, 1)); c.rotation.x = Math.PI / 2; c.position.set(ROOM.w / 2, ROOM.h, ROOM.d / 2); ceil.add(c);
+  addBox(ROOM.w, 0.3, 0.5, 0xf4f3f0, ROOM.w / 2, ROOM.h - 0.15, ROOM.split, ceil);
+  addBox(4.2, 0.25, 1.0, 0xf4f3f0, 2.1, ROOM.h - 0.125, 0.5, ceil);
+  addBox(3.6, 0.03, 0.12, 0x9a9a9a, 2.1, ROOM.h - 0.25, 0.95, ceil);
+  const head = new T.CylinderGeometry(0.03, 0.03, 0.12, 10), hm = std(0xf4f4f4, .4);
+  [[1.4, 1.3, 6.2], [3.8, 1.3, 6.2], [1.0, 7.0, 13.0], [2.65, 7.0, 13.0], [4.3, 7.0, 13.0]].forEach(r => {
     addBox(0.03, 0.03, r[2] - r[1], 0x1d1d1d, r[0], ROOM.h - 0.02, (r[1] + r[2]) / 2, ceil);
-    for (let z = r[1] + 0.5; z < r[2]; z += 1.4) { const m = new T.Mesh(head, hm); m.position.set(r[0], ROOM.h - 0.11, z); m.rotation.x = 0.4; ceil.add(m); }
+    for (let z = r[1] + 0.4; z < r[2]; z += 1.2) { const m = new T.Mesh(head, hm); m.position.set(r[0], ROOM.h - 0.1, z); m.rotation.x = 0.45; ceil.add(m); }
   });
-  [[1.3, 0.3], [6.2, 6.8]].forEach(p => { const cam = new T.Mesh(new T.SphereGeometry(0.06, 12, 8), std(0xffffff, .3)); cam.position.set(p[0], ROOM.h - 0.04, p[1]); ceil.add(cam); });
+  [[1.0, 0.6], [4.8, 6.9]].forEach(p => { const cm = new T.Mesh(new T.SphereGeometry(0.05, 12, 8), std(0xffffff, .3)); cm.position.set(p[0], ROOM.h - 0.04, p[1]); ceil.add(cm); });
 }
+
+/* ================= 沙盤（直接在空間中操作） ================= */
+const SAND = { group: new T.Group(), landmarks: [], signs: [], lines: [], lmMeshes: [], mode: 'all', ready: false };
+const K = TABLE.plate / 1000, HK = K; // 1 單位 = 2.16mm
+const Lx = v => (v - 500) * K;
+SAND.group.position.set(TABLE.x, TABLE.y, TABLE.z); scene.add(SAND.group);
+{ shade(addBox(TABLE.size - 0.16, 0.84, TABLE.size - 0.16, std(0xd6bd96, .8), TABLE.x, 0.42, TABLE.z));
+  const marble = new T.MeshStandardMaterial({ roughness: .3, map: ctex(1024, 256, (g, w, h) => { g.fillStyle = '#f4f3f0'; g.fillRect(0, 0, w, h); for (let i = 0; i < 28; i++) { g.strokeStyle = `rgba(120,120,125,${.08 + Math.random() * .2})`; g.lineWidth = .6 + Math.random() * 1.6; g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 12; k++) { x += 30 + Math.random() * 60; y += (Math.random() - .5) * 50; g.lineTo(x, y); } g.stroke(); } }) });
+  const fw = (TABLE.size - TABLE.plate) / 2, top = 1.0;
+  [[TABLE.size, TABLE.x, TABLE.z - H2 + fw / 2, 0], [TABLE.size, TABLE.x, TABLE.z + H2 - fw / 2, 0], [TABLE.plate, TABLE.x - H2 + fw / 2, TABLE.z, 1], [TABLE.plate, TABLE.x + H2 - fw / 2, TABLE.z, 1]].forEach(b => {
+    shade(addBox(b[3] ? fw : b[0], top - 0.84, b[3] ? b[0] : fw, marble, b[1], (top + 0.84) / 2, b[2])); });
+  addBox(TABLE.plate, TABLE.y - 0.84, TABLE.plate, std(0xb08a5e), TABLE.x, (TABLE.y + 0.84) / 2, TABLE.z).receiveShadow = true;
+}
+SAND.plate = new T.Mesh(new T.PlaneGeometry(TABLE.plate, TABLE.plate), new T.MeshStandardMaterial({ color: 0xd4b38a, roughness: .9 }));
+SAND.plate.rotation.x = -Math.PI / 2; SAND.plate.position.y = 0.001; SAND.plate.receiveShadow = true; SAND.group.add(SAND.plate);
+
+const CATS = { all: '全覽', site: '基地位置', traffic: '交通動線', edu: '行政文教', life: '時尚生活', park: '公園綠地' };
+const MODE_TXT = { all: '以萬象の丘為中心，西區門戶、雙捷一鐵與植物園綠帶盡收眼底。', site: '萬華站生活圈核心，承接西區門戶計畫，北市核心兩房入門首選。', traffic: '板南線、萬大線、松山新店線與台鐵四軌交織，通勤雙北一次到位。', edu: '總統府、中正紀念堂行政軸線，建中、北一女、國語實小名校環繞。', life: '西門町、台北車站雙子星，到板橋、中和購物中心，生活機能一應俱全。', park: '台北植物園、青年公園與新店溪河濱綠帶，城心少見的森活尺度。' };
+const MODE_VIEW = { all: [[-160, 820, 1080], [0, -20, 60]], site: [[-90, 200, 250], [45, 75, -30]], traffic: [[60, 980, 640], [60, 0, 0]], edu: [[-120, 520, 620], [170, 0, -10]], life: [[-380, 520, 560], [120, 0, -180]], park: [[-160, 560, 820], [-40, 0, 200]] };
+const MODE_CATS = { all: ['site', 'edu', 'life', 'traffic'], site: ['site'], traffic: ['site', 'traffic'], edu: ['site', 'edu'], life: ['site', 'life'], park: ['site', 'park'] };
+const PARKS = [['植物園', 790, 510], ['青年公園', 560, 740], ['華中河濱公園', 640, 950], ['雙園河濱公園', 205, 830]];
+const MRT = [
+  { id: 'bl', name: '板南線', color: 0x4f6bff, pts: [[0, 300], [340, 300], [420, 255], [500, 190], [640, 155], [760, 128], [1000, 118]] },
+  { id: 'wd', name: '萬大線', color: 0x9be05d, pts: [[640, 160], [650, 260], [760, 320], [870, 380], [905, 430], [880, 520], [800, 575], [700, 600], [450, 625], [405, 650], [405, 820], [450, 862], [530, 940], [580, 1000]] },
+  { id: 'sx', name: '松山新店線', color: 0x19c27a, pts: [[640, 0], [640, 120], [700, 150], [860, 180], [905, 300], [925, 450], [960, 540], [1000, 610]] },
+  { id: 'tr', name: '台鐵', color: 0xffe4a0, pts: [[0, 512], [200, 452], [330, 402], [480, 393], [585, 372], [625, 300], [640, 200], [662, 150], [720, 112], [835, 92], [1000, 80]] }
+];
+const RIVER = [[300, -10], [230, 28], [165, 75], [128, 150], [118, 260], [120, 380], [126, 500], [134, 600], [155, 700], [200, 790], [262, 860], [335, 905], [420, 920], [520, 910], [620, 893], [720, 870], [820, 856], [920, 856], [1010, 866]];
+const RIVER_W = [55, 58, 62, 66, 68, 68, 68, 70, 72, 74, 78, 80, 82, 84, 82, 78, 74, 70, 68];
+function rnd(seed) { let s = seed; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+
+function sign(text, cat, color) {
+  const vertical = cat !== 'line', ch = [...text];
+  const W = vertical ? 96 : 80 + ch.length * 70, Hh = vertical ? 70 + ch.length * 70 : 110;
+  const t = ctex(W, Hh, (g, w, h) => {
+    g.fillStyle = cat === 'line' ? '#1b1f24' : cat === 'site' ? '#123d27' : cat === 'park' ? '#2f6a3a' : '#c79f6e'; rrect(g, 4, 4, w - 8, h - 8, vertical ? 44 : 50); g.fill();
+    g.lineWidth = 5; g.strokeStyle = cat === 'line' ? '#' + color.toString(16).padStart(6, '0') : cat === 'site' ? '#b0904f' : cat === 'park' ? '#9fd08a' : '#7a5634'; g.stroke();
+    g.fillStyle = cat === 'site' || cat === 'line' || cat === 'park' ? '#fff' : '#4a2f19'; g.font = `700 ${vertical ? 56 : 58}px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (vertical) ch.forEach((c, i) => g.fillText(c, w / 2, 70 + i * 70 - 8)); else g.fillText(text, w / 2, h / 2 + 2);
+  });
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
+  sp.center.set(0.5, 0); const f = (vertical ? 0.16 : 0.2) * K * 1.25; sp.scale.set(W * f, Hh * f, 1); sp.renderOrder = 10; sp.visible = false;
+  const o = { sp, cat, o: 0, target: 0 }; SAND.signs.push(o); SAND.group.add(sp); return o;
+}
+function buildSand(D) {
+  const g = SAND.group, rand = rnd(12345);
+  const imgs = {}; let n = 0;
+  ['water', 'green'].forEach(k => { const im = new Image(); im.onload = () => { imgs[k] = im; if (++n === 2) paint(); }; im.onerror = () => { if (++n === 2) paint(); }; im.src = 'assets/sand/' + k + '.png'; });
+  function paint() {
+    const S = 2048, f = S / 1000;
+    const tex = ctex(S, S, c => {
+      c.fillStyle = '#d4b38a'; c.fillRect(0, 0, S, S);
+      for (let a = 0; a < 420; a++) { const y = rand() * S; c.strokeStyle = `rgba(90,55,25,${.03 + rand() * .06})`; c.lineWidth = .6 + rand() * 1.6; c.beginPath(); for (let x = 0; x <= S; x += 16) c.lineTo(x, y + Math.sin(x / 80 + a) * 4); c.stroke(); }
+      if (imgs.green) { const cv = document.createElement('canvas'); cv.width = cv.height = S; const q = cv.getContext('2d'); q.fillStyle = '#5f8a45'; q.fillRect(0, 0, S, S); for (let i = 0; i < 9000; i++) { q.fillStyle = `rgba(${40 + rand() * 60},${100 + rand() * 60},${40 + rand() * 30},.5)`; q.fillRect(rand() * S, rand() * S, 6, 6); } q.globalCompositeOperation = 'destination-in'; q.drawImage(imgs.green, 0, 0, S, S); c.globalAlpha = .9; c.drawImage(cv, 0, 0); c.globalAlpha = 1; }
+      for (const r of D.roads) { if (r.elev) continue; c.lineJoin = c.lineCap = 'round'; c.strokeStyle = '#8b6a46'; c.lineWidth = (r.w + 2) * f; c.beginPath(); r.pts.forEach((p, i) => i ? c.lineTo(p[0] * f, p[1] * f) : c.moveTo(p[0] * f, p[1] * f)); c.stroke(); c.strokeStyle = '#e6cfa6'; c.lineWidth = r.w * f; c.stroke(); }
+      if (imgs.water) { const cv = document.createElement('canvas'); cv.width = cv.height = S; const q = cv.getContext('2d'); q.fillStyle = '#7fb6cf'; q.fillRect(0, 0, S, S); q.globalCompositeOperation = 'destination-in'; q.drawImage(imgs.water, 0, 0, S, S); c.drawImage(cv, 0, 0); }
+    });
+    SAND.plate.material.map = tex; SAND.plate.material.color.set(0xffffff); SAND.plate.material.needsUpdate = true;
+  }
+  // 一般建築（木色量體）
+  const box = new T.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
+  const pal = ['#c9a477', '#d6b48a', '#b98f62', '#e0c49e', '#a67c52'].map(c => new T.Color(c));
+  const city = new T.InstancedMesh(box, new T.MeshStandardMaterial({ roughness: .8 }), D.bld.length);
+  const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), Sc = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
+  D.bld.forEach((b, i) => { Q.setFromAxisAngle(Y, (rand() - .5) * .3); P.set(Lx(b[0]), 0, Lx(b[1])); Sc.set(b[2] * K, b[4] * HK, b[3] * K); M.compose(P, Q, Sc); city.setMatrixAt(i, M); city.setColorAt(i, pal[Math.floor(b[5] * pal.length) % pal.length]); });
+  city.castShadow = city.receiveShadow = true; g.add(city);
+  // 樹
+  const tp = ['#3f7a34', '#5c9440', '#2f6a3a', '#7aa64e', '#c98aa8'].map(c => new T.Color(c));
+  const trees = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ flatShading: true, roughness: .9 }), D.trees.length);
+  D.trees.forEach((t, i) => { const s = t[2] * K * 0.9; Q.identity(); P.set(Lx(t[0]), s * 1.1, Lx(t[1])); Sc.set(s, s * 1.25, s); M.compose(P, Q, Sc); trees.setMatrixAt(i, M); trees.setColorAt(i, tp[t[3] === 4 && rand() < .5 ? 4 : t[3] % 4]); });
+  trees.castShadow = true; g.add(trees);
+  // 高架道路
+  const elevM = std(0xe8ddc8, .7), pierM = std(0xcbb89a, .8);
+  for (const r of D.roads) if (r.elev) {
+    for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); const m = addBox(L * K, 3 * K, r.w * K, elevM, Lx((a[0] + b[0]) / 2), 14 * HK, Lx((a[1] + b[1]) / 2), g); m.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); m.castShadow = true;
+      for (let s = 0; s < L; s += 45) { const t = s / L; addBox(4 * K, 13 * HK, 4 * K, pierM, Lx(a[0] + (b[0] - a[0]) * t), 6.5 * HK, Lx(a[1] + (b[1] - a[1]) * t), g); } }
+  }
+  // 河岸燈帶
+  const ledM = new T.MeshBasicMaterial({ color: 0xdff6ff, toneMapped: false });
+  for (const side of [-1, 1]) {
+    const pts = RIVER.map((p, i) => { const a = RIVER[Math.max(0, i - 1)], b = RIVER[Math.min(RIVER.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); return new T.Vector3(Lx(p[0] - dz / L * side * RIVER_W[i] / 2), 1.2 * K, Lx(p[1] + dx / L * side * RIVER_W[i] / 2)); });
+    g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 300, 1.1 * K, 5), ledM));
+  }
+  // 水面光澤
+  const water = new T.Mesh(new T.PlaneGeometry(TABLE.plate, TABLE.plate), new T.MeshStandardMaterial({ color: 0x8cc7e2, roughness: .08, metalness: .15, transparent: true, opacity: .55, alphaMap: loader.load('assets/sand/water.png'), depthWrite: false }));
+  water.rotation.x = -Math.PI / 2; water.position.y = 0.6 * K; g.add(water);
+  // 地標
+  for (const L of D.land) buildLandmark(L, D.foot);
+  // 捷運／台鐵線
+  const dot = ctex(64, 64, c => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
+  for (const l of MRT) {
+    const curve = new T.CatmullRomCurve3(l.pts.map(p => new T.Vector3(Lx(p[0]), 2.4 * K, Lx(p[1]))), false, 'catmullrom', .3);
+    const geo = new T.TubeGeometry(curve, 400, 3.6 * K, 8), mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ color: l.color, toneMapped: false, transparent: true }));
+    geo.setDrawRange(0, 0); g.add(mesh);
+    const gl = new T.Mesh(new T.TubeGeometry(curve, 400, 8 * K, 8), new T.MeshBasicMaterial({ color: l.color, toneMapped: false, transparent: true, opacity: .22, depthWrite: false, blending: T.AdditiveBlending }));
+    gl.geometry.setDrawRange(0, 0); g.add(gl);
+    const pulses = []; for (let i = 0; i < 6; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: dot, color: l.color, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0, toneMapped: false })); s.scale.set(16 * K, 16 * K, 1); s.userData.t = i / 6; g.add(s); pulses.push(s); }
+    const lo = Object.assign({}, l, { curve, mesh, glow: gl, total: geo.index.count, shown: 0, target: 1, pulses });
+    lo.sign = sign(l.name, 'line', l.color); lo.sign.sp.position.copy(curve.getPointAt(l.id === 'wd' ? .62 : l.id === 'tr' ? .2 : l.id === 'bl' ? .12 : .55)); lo.sign.sp.position.y += 4 * K;
+    SAND.lines.push(lo);
+  }
+  for (const p of PARKS) { const s = sign(p[0], 'park'); s.sp.position.set(Lx(p[1]), 10 * K, Lx(p[2])); }
+  // 基地光柱
+  const site = SAND.landmarks.find(l => l.id === 'site');
+  if (site) {
+    const beam = new T.Mesh(new T.CylinderGeometry(10 * K, 24 * K, 1.3, 32, 1, true), new T.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false }));
+    beam.position.set(site.x, site.h + 0.65, site.z); g.add(beam); SAND.beam = beam;
+  }
+  SAND.ready = true; setSandMode(SAND.mode, false);
+}
+function buildLandmark([id, name, cat, x, z, w, d, h, type], foot) {
+  const g = new T.Group(); g.position.set(Lx(x), 0, Lx(z)); SAND.group.add(g);
+  const site = cat === 'site';
+  const mat = new T.MeshStandardMaterial({ color: site ? 0xeef3f8 : 0xfff4e4, roughness: .6, emissive: site ? 0x8fc8ff : 0xffaf55, emissiveIntensity: 0 });
+  const mats = [mat];
+  const add = (geo, px = 0, py = 0, pz = 0, m = mat) => { const ms = new T.Mesh(geo, m); ms.position.set(px, py, pz); ms.castShadow = true; g.add(ms); ms.userData.lm = id; SAND.lmMeshes.push(ms); return ms; };
+  const bx = (bw, bh, bd, px = 0, py = 0, pz = 0, m) => add(new T.BoxGeometry(bw * K, bh * HK, bd * K), px * K, (py + bh / 2) * HK, pz * K, m);
+  let top = h;
+  if (type === 'tower') {
+    const xs = foot.map(p => p[0]), ys = foot.map(p => p[1]), G = (Math.max(...xs) - Math.min(...xs)) * 2.4, Sd = (Math.max(...ys) - Math.min(...ys)) * 2.4, ee = 44.3 * 3;
+    bx(G - 1, ee, Sd - 1, 0, 0, 0, std(0xd0c8b8));
+    const face = (k, fw, px, pz, ry) => { const m = new T.MeshStandardMaterial({ map: photo('assets/sand/fac_' + k + '.jpg'), roughness: .7, emissive: 0xffeedd, emissiveIntensity: 0 }); m.emissiveMap = m.map; mats.push(m); const p = add(new T.PlaneGeometry(fw * K, ee * HK), px * K, ee / 2 * HK, pz * K, m); p.rotation.y = ry; };
+    face('N', G, 0, -Sd / 2 - .3, Math.PI); face('S', G, 0, Sd / 2 + .3, 0); face('W', Sd, -G / 2 - .3, 0, -Math.PI / 2); face('E', Sd, G / 2 + .3, 0, Math.PI / 2);
+    const crown = std(0xd8d4ca); [[44.3, 47.5, 1], [47.5, 50.3, .92], [50.3, 53.1, .8]].forEach(([a, b, s]) => bx(G * .34 * s, (b - a) * 3, Sd * .42 * s, -G * .08, a * 3, -Sd * .05, crown));
+    add(new T.BoxGeometry((G + 16) * K, 2.5 * HK, (Sd + 16) * K), 0, 1.25 * HK, 0, std(0xe9e4da));
+    top = 53.1 * 3;
+  } else if (type === 'cyl') {
+    const r = id === 'twin1' ? 21 : 17;
+    [[0, .62, 1], [.62, .9, .9], [.9, 1, .78]].forEach(([a, b, s]) => add(new T.CylinderGeometry(r * s * K, r * s * K, (b - a) * h * HK, 24), 0, (a + b) / 2 * h * HK, 0));
+  } else if (type === 'station') { bx(w, h, d); const c = add(new T.ConeGeometry(Math.max(w, d) * .62 * K, 16 * HK, 4), 0, (h + 8) * HK, 0); c.rotation.y = Math.PI / 4; c.scale.set(1, 1, d / w); top = h + 16; }
+  else if (type === 'cluster') { const r = rnd(id.length * 999); for (let m = 0; m < 7; m++) bx(10 + r() * 9, h * (.45 + r() * .7), 10 + r() * 9, (r() - .5) * w, 0, (r() - .5) * d); }
+  else if (type === 'pres') { bx(w, h * .6, d); bx(12, h * 1.5, 12); top = h * 1.5; }
+  else if (type === 'ckm') { bx(w, h * .55, d); const c = add(new T.ConeGeometry(w * .55 * K, h * .5 * HK, 8), 0, h * .8 * HK, 0); c.rotation.y = Math.PI / 8; }
+  else if (type === 'school') { bx(w, h, 9, 0, 0, -d / 2 + 4.5); bx(9, h, d, -w / 2 + 4.5, 0, 0); bx(w, h * .8, 9, 0, 0, d / 2 - 4.5); }
+  else if (type === 'temple') { bx(w, h * .6, d); const c = add(new T.ConeGeometry(w * .8 * K, h * .55 * HK, 4), 0, (h * .6 + h * .27) * HK, 0); c.rotation.y = Math.PI / 4; c.scale.set(1, 1, d / w); }
+  else if (type === 'tower2') { bx(w, h * .25, d); bx(w * .45, h, d * .5, -w * .2); bx(w * .4, h * .8, d * .5, w * .25, 0, d * .1); }
+  else if (type === 'mall') { bx(w, h, d); bx(w * .7, h * 1.6, d * .4, 0, 0, -d * .2); top = h * 1.6; }
+  else bx(w, h, d);
+  const lm = { id, name, cat, g, mats, x: Lx(x), z: Lx(z), h: top * HK, lit: 0, target: .6 };
+  if (id !== 'twin2' && id !== 'wh2') { lm.sign = sign(name, cat); lm.sign.sp.position.set(lm.x + (type === 'tower' ? 42 * K : 0), lm.h + (type === 'tower' ? -10 * HK : 14 * K), lm.z); }
+  SAND.landmarks.push(lm);
+}
+pending++;
+fetch('assets/sand/sand.json').then(r => r.json()).then(d => { loaded++; progress(); buildSand(d); }).catch(() => { loaded++; progress(); });
 
 /* ================= 人物 ================= */
 function person(o) {
@@ -362,44 +411,43 @@ function person(o) {
   if (o.bun) { const bun = new T.Mesh(new T.SphereGeometry(hr * 0.45, 14, 10), std(o.hair, .9)); bun.position.set(0, hr * 1.5, -hr * 0.9); head.add(bun); }
   const eyeM = std(0x222222, .4);
   [-1, 1].forEach(s => { const e = new T.Mesh(new T.SphereGeometry(hr * 0.1, 8, 6), eyeM); e.position.set(s * hr * 0.36, hr * 1.08, hr * 0.92); head.add(e); });
-  const mouth = new T.Mesh(new T.TorusGeometry(hr * 0.2, hr * 0.035, 6, 12, Math.PI), std(0x9a4b3c, .6)); mouth.position.set(0, hr * 0.72, hr * 0.93); mouth.rotation.z = Math.PI; head.add(mouth); parts.mouth = mouth;
+  const mouth = new T.Mesh(new T.TorusGeometry(hr * 0.2, hr * 0.035, 6, 12, Math.PI), std(0x9a4b3c, .6)); mouth.position.set(0, hr * 0.72, hr * 0.93); mouth.rotation.z = Math.PI; head.add(mouth);
   shade(g); g.userData.parts = parts; g.userData.phase = 0; return g;
 }
-const avatar = person({ top: 0x2f3e55, pants: 0xcbb894, shoes: 0x2b2520, skin: 0xf0d3b6, hair: 0x2a1f18 });
-avatar.position.set(START.x, 0, START.z); avatar.rotation.y = START.yaw; scene.add(avatar);
-const youTag = sprite('你', '#b0904f', 96); youTag.position.y = 2.05; youTag.scale.set(0.28, 0.28, 1); avatar.add(youTag);
-
-const guide = person({ top: 0x163f2a, pants: 0x163f2a, shoes: 0x111111, skin: 0xf3d6bb, hair: 0x231a14, shirt: 0xffffff, tie: 0xb0904f, badge: true, headR: 0.17, bun: true });
-guide.scale.setScalar(0.001); guide.visible = false; scene.add(guide);
-{ const tab = new T.Mesh(new T.BoxGeometry(0.2, 0.14, 0.015), std(0x222222, .3)); tab.position.set(0, -0.5, 0.09); tab.rotation.x = -0.9; guide.userData.parts.lArm.add(tab); }
-const guideTag = sprite(CFG.guideName || '解說員', '#25703f', 220); guideTag.position.y = 2.15; guideTag.scale.set(0.62, 0.2, 1); guide.add(guideTag);
-const sparkle = new T.Mesh(new T.RingGeometry(0.3, 0.42, 40), new T.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
-sparkle.rotation.x = -Math.PI / 2; sparkle.position.y = 0.02; scene.add(sparkle);
-
 function sprite(text, bg, w) {
   const t = ctex(w * 2, 128, (g, W, H) => { g.fillStyle = bg; rrect(g, 4, 4, W - 8, H - 8, 56); g.fill(); g.fillStyle = '#fff'; g.font = `900 ${H * 0.5}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 2, W - 30); });
   const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, toneMapped: false })); s.renderOrder = 10; return s;
 }
+const avatar = person({ top: 0x2f3e55, pants: 0xcbb894, shoes: 0x2b2520, skin: 0xf0d3b6, hair: 0x2a1f18 });
+avatar.scale.setScalar(AV_SCALE); avatar.position.set(START.x, 0, START.z); avatar.rotation.y = START.yaw; scene.add(avatar);
+const youTag = sprite('你', '#b0904f', 96); youTag.position.y = 2.0; youTag.scale.set(0.3, 0.3, 1); avatar.add(youTag);
+const guide = person({ top: 0x163f2a, pants: 0x163f2a, shoes: 0x111111, skin: 0xf3d6bb, hair: 0x231a14, shirt: 0xffffff, tie: 0xb0904f, badge: true, headR: 0.17, bun: true });
+guide.userData.base = 0.85; guide.scale.setScalar(0.001); guide.visible = false; scene.add(guide);
+{ const tab = new T.Mesh(new T.BoxGeometry(0.2, 0.14, 0.015), std(0x222222, .3)); tab.position.set(0, -0.5, 0.09); tab.rotation.x = -0.9; guide.userData.parts.lArm.add(tab); }
+const guideTag = sprite(CFG.guideName || '解說員', '#25703f', 220); guideTag.position.y = 2.15; guideTag.scale.set(0.66, 0.21, 1); guide.add(guideTag);
+const sparkle = new T.Mesh(new T.RingGeometry(0.3, 0.4, 40), new T.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+sparkle.rotation.x = -Math.PI / 2; sparkle.position.y = 0.02; scene.add(sparkle);
 
-// 地面解說圈
 const rings = SPOTS.map((s, i) => {
-  const r = new T.Mesh(new T.RingGeometry(0.36, 0.5, 48), new T.MeshBasicMaterial({ color: 0x2f9a55, transparent: true, opacity: .85, toneMapped: false, depthWrite: false }));
+  const r = new T.Mesh(new T.RingGeometry(0.3, 0.42, 48), new T.MeshBasicMaterial({ color: 0x2f9a55, transparent: true, opacity: .85, toneMapped: false, depthWrite: false }));
   r.rotation.x = -Math.PI / 2; r.position.set(s.p[0], 0.015, s.p[1]); scene.add(r);
-  const n = sprite(String(i + 1), '#25703f', 64); n.scale.set(0.3, 0.3, 1); n.position.set(s.p[0], 0.55, s.p[1]); scene.add(n);
+  const n = sprite(String(i + 1), '#25703f', 64); n.scale.set(0.26, 0.26, 1); n.position.set(s.p[0], 0.45, s.p[1]); scene.add(n);
   r.userData.label = n; return r;
 });
-const marker = new T.Mesh(new T.RingGeometry(0.12, 0.18, 32), new T.MeshBasicMaterial({ color: 0xb0904f, transparent: true, toneMapped: false, depthWrite: false }));
+const marker = new T.Mesh(new T.RingGeometry(0.1, 0.15, 32), new T.MeshBasicMaterial({ color: 0xb0904f, transparent: true, toneMapped: false, depthWrite: false }));
 marker.rotation.x = -Math.PI / 2; marker.position.y = 0.02; marker.visible = false; scene.add(marker);
 
 /* ================= 鏡頭與操作 ================= */
-const cam = { yaw: START.yaw, pitch: 0.42, dist: 3.4, goalYaw: null, overview: false, oYaw: -0.7, oPitch: 0.95, oDist: 19 };
+const cam = { yaw: START.yaw, pitch: 0.5, dist: 5.2, goalYaw: null, mode: 'walk', oYaw: -0.6, oPitch: 0.9, oDist: 17 };
+const sandCam = { pos: new T.Vector3(), tgt: new T.Vector3(), fly: null };
 const camTarget = new T.Vector3();
 const keys = {}; let path = null, joy = null, frozen = true;
+const sph = new T.Spherical(), off = new T.Vector3();
 
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea')) return;
   const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'q', 'e'].includes(k)) { keys[k] = true; e.preventDefault(); }
-  if (k === 'escape') closeDialog();
+  if (k === 'escape') { if (cam.mode === 'sand') exitSand(); else closeDialog(); }
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -414,8 +462,9 @@ canvas.addEventListener('pointermove', e => {
     if (down) down.moved += Math.abs(dx) + Math.abs(dy);
     if (!down || down.moved > 6) {
       cam.goalYaw = null;
-      if (cam.overview) { cam.oYaw -= dx * 0.007; cam.oPitch = clamp(cam.oPitch - dy * 0.005, 0.05, 1.4); }
-      else { cam.yaw -= dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.004, 0.05, 1.15); }
+      if (cam.mode === 'over') { cam.oYaw -= dx * 0.007; cam.oPitch = clamp(cam.oPitch - dy * 0.005, 0.05, 1.4); }
+      else if (cam.mode === 'sand') orbitSand(-dx * 0.006, -dy * 0.005, 1);
+      else { cam.yaw -= dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.004, 0.08, 1.25); }
     }
   } else if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -428,14 +477,27 @@ const endPtr = e => {
 };
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch = 0; down = null; });
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(1 + Math.sign(e.deltaY) * 0.1); }, { passive: false });
-function zoom(f) { if (cam.overview) cam.oDist = clamp(cam.oDist * f, 6, 32); else cam.dist = clamp(cam.dist * f, 1.6, 7); }
-function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function zoom(f) {
+  if (cam.mode === 'over') cam.oDist = clamp(cam.oDist * f, 6, 30);
+  else if (cam.mode === 'sand') orbitSand(0, 0, f);
+  else cam.dist = clamp(cam.dist * f, 2.2, 9);
+}
+function clampRoom(v) { v.x = clamp(v.x, 0.12, ROOM.w - 0.12); v.z = clamp(v.z, 0.12, ROOM.d - 0.12); v.y = clamp(v.y, 0.3, ROOM.h + 0.6); return v; }
+function orbitSand(dTheta, dPhi, f) {
+  sandCam.fly = null;
+  off.copy(sandCam.pos).sub(sandCam.tgt); sph.setFromVector3(off);
+  sph.theta += dTheta; sph.phi = clamp(sph.phi + dPhi, 0.12, 1.3); sph.radius = clamp(sph.radius * f, 0.35, 3.4);
+  off.setFromSpherical(sph); sandCam.pos.copy(sandCam.tgt).add(off); clampRoom(sandCam.pos);
+}
+function setNdc(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
 function tapAt(cx, cy) {
   if (frozen) return;
-  const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1);
-  ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObject(floor)[0]; if (!hit) return;
-  const near = SPOTS.findIndex(s => Math.hypot(s.p[0] - hit.point.x, s.p[1] - hit.point.z) < 0.6);
+  setNdc(cx, cy);
+  if (cam.mode === 'sand') { const h = ray.intersectObjects(SAND.lmMeshes, false)[0]; if (h) focusLandmark(h.object.userData.lm); return; }
+  const tbl = ray.intersectObject(SAND.plate)[0], hit = ray.intersectObject(floor)[0];
+  if (tbl && (!hit || tbl.distance < hit.distance)) { enterSand(); return; }
+  if (!hit) return;
+  const near = SPOTS.findIndex(s => Math.hypot(s.p[0] - hit.point.x, s.p[1] - hit.point.z) < 0.55);
   if (near >= 0) goSpot(near); else walkTo(hit.point.x, hit.point.z);
 }
 function walkTo(x, z) {
@@ -445,7 +507,6 @@ function walkTo(x, z) {
 }
 function goSpot(i) { const s = SPOTS[i]; walkTo(s.p[0], s.p[1]); }
 
-// 手機搖桿
 const stick = $('stick'), knob = $('knob');
 if (stick) {
   stick.addEventListener('pointerdown', e => { stick.setPointerCapture(e.pointerId); joy = { id: e.pointerId, x: 0, y: 0 }; moveJoy(e); });
@@ -454,18 +515,52 @@ if (stick) {
 }
 function moveJoy(e) { const r = stick.getBoundingClientRect(), R0 = r.width / 2; let x = e.clientX - r.left - R0, y = e.clientY - r.top - R0; const L = Math.hypot(x, y); if (L > R0) { x *= R0 / L; y *= R0 / L; } joy.x = x / R0; joy.y = y / R0; knob.style.transform = `translate(${x}px,${y}px)`; path = null; marker.visible = false; }
 
+/* ================= 沙盤模式 ================= */
+const sandUI = $('sandui');
+const toWorld = v => new T.Vector3(TABLE.x + v[0] * K, TABLE.y + v[1] * K, TABLE.z + v[2] * K);
+function flySand(pos, tgt, dur = 1.6) { sandCam.fly = { t: 0, dur: reduce ? 0.01 : dur, p0: sandCam.pos.clone(), t0: sandCam.tgt.clone(), p1: clampRoom(pos), t1: tgt }; }
+function enterSand() {
+  if (cam.mode === 'sand') return;
+  if (cam.mode === 'over') toggleOverview();
+  cam.mode = 'sand'; path = null; marker.visible = false;
+  sandCam.pos.copy(camera.position); sandCam.tgt.set(TABLE.x, TABLE.y, TABLE.z);
+  ceil.visible = false; closeDialog(); sandUI.hidden = false; document.body.classList.add('sand');
+  setSandMode(SAND.mode || 'all', true);
+}
+function exitSand() { if (cam.mode !== 'sand') return; cam.mode = 'walk'; ceil.visible = true; sandUI.hidden = true; document.body.classList.remove('sand'); sandCam.fly = null; }
+function setSandMode(m, fly = true) {
+  SAND.mode = m;
+  document.querySelectorAll('#smodes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  const cats = MODE_CATS[m];
+  for (const l of SAND.landmarks) l.target = cats.includes(l.cat) ? 1 : m === 'all' ? .6 : .08;
+  for (const s of SAND.signs) s.target = s.cat === 'line' ? (m === 'traffic' ? 1 : 0) : s.cat === 'park' ? (m === 'park' ? 1 : 0) : (cats.includes(s.cat) ? 1 : 0);
+  for (const l of SAND.lines) { l.target = m === 'traffic' ? 1 : m === 'all' ? .7 : .25; if (m === 'traffic' && fly) l.shown = 0; }
+  if (fly && cam.mode === 'sand') { const v = MODE_VIEW[m]; flySand(toWorld(v[0]), toWorld(v[1])); }
+  $('sname').textContent = CATS[m]; $('sdesc').textContent = MODE_TXT[m];
+  const items = m === 'all' ? [] : m === 'park' ? PARKS.map(p => ({ name: p[0], x: Lx(p[1]), z: Lx(p[2]), h: 10 * K })) : m === 'traffic' ? SAND.lines.map(l => ({ name: l.name, line: l })) : SAND.landmarks.filter(l => l.cat === m && l.id !== 'twin2' && l.id !== 'wh2');
+  const ul = $('slist'); ul.innerHTML = items.map((s, i) => `<li><button data-i="${i}">${s.line ? `<i style="background:#${s.line.color.toString(16).padStart(6, '0')}"></i>` : ''}${esc(s.name)}</button></li>`).join('');
+  ul.onclick = e => { const b = e.target.closest('button'); if (!b) return; const o = items[+b.dataset.i];
+    if (o.line) { const a = o.line.curve.getPointAt(.5); flySand(toWorld([a.x / K - 180, 420, a.z / K + 360]), toWorld([a.x / K, 0, a.z / K])); }
+    else flyTo(o); };
+}
+function flyTo(o) { const hh = (o.h || 30 * K) / K; flySand(toWorld([o.x / K - 120, hh + 170, o.z / K + 210]), toWorld([o.x / K, hh * .35, o.z / K])); }
+function focusLandmark(id) { const l = SAND.landmarks.find(x => x.id === id) || SAND.landmarks.find(x => x.id === id.replace('2', '1')); if (!l) return; flyTo(l); toast(l.name.replace('（本案）', '')); }
+$('smodes').innerHTML = Object.keys(CATS).map(m => `<button data-m="${m}"><span class="k k-${m}"></span>${CATS[m]}</button>`).join('');
+$('smodes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSandMode(b.dataset.m); });
+$('sexit').addEventListener('click', exitSand);
+
 /* ================= 解說 ================= */
 let active = -1, suppressed = -1, lineIdx = 0, typing = null;
 const visited = new Set();
 const dlg = $('dlg'), dTitle = $('dtitle'), dText = $('dtext'), dPrev = $('dprev'), dNext = $('dnext'), dAct = $('dact'), dCount = $('dcount');
 function activate(i) {
   active = i; lineIdx = 0; const s = SPOTS[i];
-  guide.position.set(s.q[0], 0, s.q[1]); guide.visible = true; guide.userData.appear = 0;
+  guide.position.set(s.q[0], 0, s.q[1]); guide.visible = true; guide.userData.appear = 0; guide.userData.leave = 0;
   sparkle.position.x = s.q[0]; sparkle.position.z = s.q[1]; sparkle.userData.t = 0;
   cam.goalYaw = Math.atan2(s.q[0] - s.p[0], s.q[1] - s.p[1]) + 0.35;
-  visited.add(i); rings[i].material.color.set(0xb0904f); updateMini();
+  visited.add(i); rings[i].material.color.set(0xb0904f); buildMini();
   dTitle.textContent = `${i + 1}．${s.title}`;
-  dAct.hidden = !s.action; dAct.textContent = s.action === 'sandtable' ? '開啟數位沙盤' : s.action === 'window' ? (win.userData.goal ? '關窗比較' : '開窗聽聽看') : '';
+  dAct.hidden = !s.action; dAct.textContent = s.action === 'sandtable' ? '操作沙盤' : s.action === 'window' ? (win.userData.goal ? '關窗比較' : '開窗聽聽看') : '';
   $('dnote').hidden = s.action !== 'window';
   dlg.hidden = false; requestAnimationFrame(() => dlg.classList.add('show'));
   showLine();
@@ -482,19 +577,11 @@ function showLine() {
 function finishTyping() { if (typing) { clearInterval(typing); typing = null; dText.textContent = SPOTS[active].lines[lineIdx]; return true; } return false; }
 dNext.addEventListener('click', () => { if (active < 0 || finishTyping()) return; if (lineIdx < SPOTS[active].lines.length - 1) { lineIdx++; showLine(); } else closeDialog(); });
 dPrev.addEventListener('click', () => { if (active < 0) return; finishTyping(); if (lineIdx > 0) { lineIdx--; showLine(); } });
-dText.addEventListener('click', finishTyping);
+dText.addEventListener('click', () => { if (active >= 0) finishTyping(); });
 $('dclose').addEventListener('click', closeDialog);
-dAct.addEventListener('click', () => { const s = SPOTS[active]; if (!s) return; if (s.action === 'sandtable') openSand(); if (s.action === 'window') toggleWindow(); });
-function closeDialog() { if (active < 0) return; suppressed = active; dlg.classList.remove('show'); setTimeout(() => { if (!dlg.classList.contains('show')) dlg.hidden = true; }, 250); if (typing) { clearInterval(typing); typing = null; } }
-function deactivate() { if (active < 0) return; closeDialog(); active = -1; suppressed = -1; guide.userData.leave = 0; setWindow(false); stopNoise(); }
-
-// 數位沙盤
-const sandBox = $('sand');
-function openSand() {
-  if (!sandBox.querySelector('iframe')) { const f = document.createElement('iframe'); f.src = 'sandtable.html'; f.title = '萬象の丘 數位沙盤'; f.setAttribute('allow', 'fullscreen'); sandBox.appendChild(f); }
-  sandBox.hidden = false; frozen = true; $('sandclose').focus();
-}
-$('sandclose').addEventListener('click', () => { sandBox.hidden = true; frozen = false; });
+dAct.addEventListener('click', () => { const s = SPOTS[active]; if (!s) return; if (s.action === 'sandtable') enterSand(); if (s.action === 'window') toggleWindow(); });
+function closeDialog() { if (active < 0 || dlg.hidden) return; suppressed = active; dlg.classList.remove('show'); setTimeout(() => { if (!dlg.classList.contains('show')) dlg.hidden = true; }, 250); if (typing) { clearInterval(typing); typing = null; } }
+function deactivate() { if (active < 0) return; closeDialog(); active = -1; suppressed = -1; guide.userData.leave = 0.0001; setWindow(false); stopNoise(); }
 
 // 隔音體驗
 let actx = null, noise = null;
@@ -506,14 +593,13 @@ function setWindow(open) {
 }
 function startNoise() {
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume();
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.resume) actx.resume();
     const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
     const gain = actx.createGain(); gain.gain.value = 0.05; lp.connect(gain); gain.connect(actx.destination);
     noise = { lp, gain, nodes: [] };
-    const el = new Audio('assets/street.mp3'); el.loop = true; el.crossOrigin = 'anonymous';
-    el.addEventListener('canplay', () => { if (!noise || noise.el) return; try { const src = actx.createMediaElementSource(el); src.connect(lp); el.play(); noise.el = el; noise.nodes.forEach(n => n.disconnect()); noise.nodes = []; } catch (_) {} }, { once: true });
-    el.load();
-    // 模擬車流：棕噪音 + 緩慢起伏
+    const el = new Audio('assets/street.mp3'); el.loop = true;
+    el.addEventListener('canplay', () => { if (!noise || noise.el) return; try { const src = actx.createMediaElementSource(el); src.connect(lp); el.play(); noise.el = el; noise.nodes.forEach(n => { if (n.stop) n.stop(); n.disconnect(); }); noise.nodes = []; } catch (_) {} }, { once: true });
+    el.addEventListener('error', () => {}); el.load();
     const len = actx.sampleRate * 4, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0); let last = 0;
     for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
     const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
@@ -521,44 +607,43 @@ function startNoise() {
     src.connect(swell); swell.connect(lp); src.start(); lfo.start(); noise.nodes = [src, lfo, swell];
   } catch (_) { toast('此瀏覽器無法播放音效'); }
 }
-function stopNoise() { if (!noise) return; try { noise.nodes.forEach(n => { n.stop && n.stop(); n.disconnect(); }); if (noise.el) noise.el.pause(); noise.gain.disconnect(); } catch (_) {} noise = null; }
+function stopNoise() { if (!noise) return; try { noise.nodes.forEach(n => { if (n.stop) n.stop(); n.disconnect(); }); if (noise.el) noise.el.pause(); noise.gain.disconnect(); } catch (_) {} noise = null; }
 
 /* ================= 小地圖 ================= */
 const mini = $('minisvg');
 function buildMini() {
-  let o = `<rect x="0" y="0" width="7.6" height="13" fill="#efe9de"/>`;
-  o += `<rect x="${TABLE.x - TABLE.w / 2}" y="${TABLE.z - TABLE.d / 2}" width="${TABLE.w}" height="${TABLE.d}" fill="#cbb48c" rx=".1"/>`;
-  o += `<rect x="6.4" y="0" width="1.2" height="3.35" fill="#d8d3ca"/><rect x="0" y="6.15" width=".5" height=".5" fill="#555"/>`;
-  o += `<line x1="0" y1="0" x2="7.6" y2="0" stroke="#2a7de1" stroke-width=".25"/><line x1="7.6" y1="3.4" x2="7.6" y2="6.4" stroke="#2f8a45" stroke-width=".25"/>`;
-  o += `<rect x="0" y="0" width="7.6" height="13" fill="none" stroke="#3a352d" stroke-width=".14"/>`;
+  let o = `<rect x="0" y="0" width="${ROOM.w}" height="${ROOM.d}" fill="#efe9de"/>`;
+  o += `<rect x="${TABLE.x - H2}" y="${TABLE.z - H2}" width="${TABLE.size}" height="${TABLE.size}" fill="#cbb48c" rx=".1"/>`;
+  o += `<rect x="${STAIR.x0}" y="0" width="${STAIR.x1 - STAIR.x0}" height="${STAIR.z1}" fill="#d8d3ca"/><rect x="0" y="6.35" width=".5" height=".5" fill="#555"/>`;
+  o += `<line x1="${LED.x0}" y1="0" x2="${LED.x1}" y2="0" stroke="#2a7de1" stroke-width=".25"/><line x1="${ROOM.w}" y1="3.1" x2="${ROOM.w}" y2="6.6" stroke="#2f8a45" stroke-width=".25"/>`;
+  o += `<rect x="0" y="0" width="${ROOM.w}" height="${ROOM.d}" fill="none" stroke="#3a352d" stroke-width=".14"/>`;
   SPOTS.forEach((s, i) => { o += `<g class="ms" data-i="${i}"><circle cx="${s.p[0]}" cy="${s.p[1]}" r=".42" fill="${visited.has(i) ? '#b0904f' : '#25703f'}"/><text x="${s.p[0]}" y="${s.p[1] + .17}" text-anchor="middle" font-size=".48" font-weight="700" fill="#fff">${i + 1}</text></g>`; });
   o += `<g id="mine"><circle r=".3" fill="#b0904f" stroke="#fff" stroke-width=".08"/><path d="M0 .65 L-.22 .32 L.22 .32Z" fill="#b0904f"/></g>`;
   mini.innerHTML = o;
 }
-function updateMini() { buildMini(); }
-mini.addEventListener('click', e => { const g = e.target.closest('.ms'); if (g && !frozen) goSpot(+g.dataset.i); });
+mini.setAttribute('viewBox', `-0.3 -0.3 ${ROOM.w + 0.6} ${ROOM.d + 0.6}`);
+mini.addEventListener('click', e => { const g = e.target.closest('.ms'); if (g && !frozen) { exitSand(); goSpot(+g.dataset.i); } });
 buildMini();
 const spotList = $('spotlist');
 spotList.innerHTML = SPOTS.map((s, i) => `<button data-i="${i}"><b>${i + 1}</b>${esc(s.title)}</button>`).join('');
-spotList.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !frozen) { goSpot(+b.dataset.i); $('mini').classList.remove('open'); } });
-function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+spotList.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !frozen) { exitSand(); goSpot(+b.dataset.i); $('mini').classList.remove('open'); } });
 
 /* ================= 介面 ================= */
 let toastT = 0;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
 $('enter').addEventListener('click', () => { $('intro').classList.add('gone'); frozen = false; setTimeout(() => { $('intro').hidden = true; }, 700); toast('走到綠色圓圈，解說員就會出現'); });
-$('viewbtn').addEventListener('click', () => { cam.overview = !cam.overview; $('viewbtn').textContent = cam.overview ? '回到我的視角' : '鳥瞰全區'; ceil.visible = !cam.overview; });
+function toggleOverview() { if (cam.mode === 'sand') exitSand(); cam.mode = cam.mode === 'over' ? 'walk' : 'over'; $('viewbtn').textContent = cam.mode === 'over' ? '回到我的視角' : '鳥瞰全區'; ceil.visible = cam.mode !== 'over'; }
+$('viewbtn').addEventListener('click', toggleOverview);
 { const c = CFG.contact || {}, b = $('contact');
   if (c.url) { b.href = c.url; b.hidden = false; }
   else if (c.phone) { b.href = 'tel:' + c.phone.replace(/[^0-9+]/g, ''); b.textContent = '預約賞屋 ' + c.phone; b.hidden = false; } }
 $('brandname').textContent = CFG.name || '萬象の丘'; $('brandsub').textContent = CFG.subtitle || '線上接待中心';
 $('minitoggle').addEventListener('click', () => $('mini').classList.toggle('open'));
-
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 70 : 58; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 74 : 62; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 /* ================= 主迴圈 ================= */
-const clock = new T.Clock(); const tmp = new T.Vector3();
+const clock = new T.Clock(), tmp = new T.Vector3();
 function tryMove(dx, dz) {
   const x = avatar.position.x, z = avatar.position.z;
   if (free(x + dx, z + dz)) { avatar.position.x += dx; avatar.position.z += dz; return true; }
@@ -566,7 +651,7 @@ function tryMove(dx, dz) {
   if (free(x, z + dz)) { avatar.position.z += dz; return true; }
   return false;
 }
-function angLerp(a, b, k) { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; }
+function angLerp(a, b, k) { const d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; }
 function animatePerson(p, speed, dt, wave) {
   const P = p.userData.parts; p.userData.phase += dt * (speed > 0.05 ? 9 : 2);
   const sw = speed > 0.05 ? Math.sin(p.userData.phase) * 0.6 : 0;
@@ -575,13 +660,30 @@ function animatePerson(p, speed, dt, wave) {
   else { P.rArm.rotation.z = angLerp(P.rArm.rotation.z, 0, 0.2); P.rArm.rotation.x = sw * 0.8; }
   P.head.rotation.y = speed > 0.05 ? 0 : Math.sin(p.userData.phase * 0.5) * 0.08;
 }
+function updateSand(dt, t) {
+  if (!SAND.ready) return;
+  for (const l of SAND.landmarks) { l.lit += (l.target - l.lit) * Math.min(1, dt * 3); for (const m of l.mats) m.emissiveIntensity = l.lit * (m.map ? 0.25 : 0.75); }
+  const show = cam.mode === 'sand';
+  for (const s of SAND.signs) { s.o += ((show ? s.target : 0) - s.o) * Math.min(1, dt * 4); s.sp.material.opacity = s.o; s.sp.visible = s.o > 0.02; }
+  for (const l of SAND.lines) {
+    l.shown = Math.min(1, l.shown + dt * 0.6);
+    const n = Math.floor(l.total * l.shown / 3) * 3; l.mesh.geometry.setDrawRange(0, n); l.glow.geometry.setDrawRange(0, n);
+    l.mesh.material.opacity = l.target; l.glow.material.opacity = .22 * l.target;
+    for (const p of l.pulses) { p.userData.t = (p.userData.t + dt * 0.05) % 1; p.position.copy(l.curve.getPointAt(p.userData.t)); p.position.y += 2 * K; p.material.opacity = show && SAND.mode === 'traffic' && l.shown > p.userData.t ? 0.9 : 0; }
+  }
+  if (SAND.beam) { const on = show ? (SAND.mode === 'site' ? 1 : SAND.mode === 'all' ? .45 : 0) : 0; SAND.beam.material.opacity += (on * 0.28 - SAND.beam.material.opacity) * Math.min(1, dt * 3); SAND.beam.rotation.y = t * 0.3; }
+}
+function cutaway() {
+  // 鏡頭在牆外時，把擋住視線的牆隱藏（模型屋效果），鏡頭高於天花板時隱藏天花板
+  for (const id in wallGroups) { const u = wallGroups[id].userData; wallGroups[id].visible = (camera.position.x - u.c[0]) * u.n[0] + (camera.position.z - u.c[1]) * u.n[1] > -0.05; }
+  stairWall.forEach(m => { m.visible = camera.position.x < STAIR.x0 - 0.1 || camera.position.z > STAIR.z1 + 1.5; });
+  if (cam.mode === 'walk') ceil.visible = camera.position.y < ROOM.h - 0.05 && camera.position.x > 0 && camera.position.x < ROOM.w && camera.position.z > 0 && camera.position.z < ROOM.d;
+}
 function step() {
   requestAnimationFrame(step);
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
-  if (sandBox && !sandBox.hidden) return;
-  // 移動
   let mx = 0, mz = 0;
-  if (!frozen) {
+  if (!frozen && cam.mode !== 'sand') {
     const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
     const r = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
     if (keys.arrowleft || keys.q) { cam.yaw += dt * 1.8; cam.goalYaw = null; }
@@ -593,67 +695,65 @@ function step() {
       mx = sy * fi - cy * ri; mz = cy * fi + sy * ri; const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
     } else if (path && path.length) {
       const [tx, tz] = path[0], dx = tx - avatar.position.x, dz = tz - avatar.position.z, L = Math.hypot(dx, dz);
-      if (L < 0.08) { path.shift(); if (!path.length) { path = null; marker.visible = false; } }
+      if (L < 0.07) { path.shift(); if (!path.length) { path = null; marker.visible = false; } }
       else { mx = dx / L; mz = dz / L; if (L < 0.3) { mx *= L / 0.3 + 0.2; mz *= L / 0.3 + 0.2; } }
     }
+  } else if (cam.mode === 'sand') {
+    const rot = (keys.arrowleft || keys.a || keys.q ? 1 : 0) - (keys.arrowright || keys.d || keys.e ? 1 : 0), zf = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
+    if (rot || zf) orbitSand(rot * dt * 1.2, 0, 1 + zf * dt * 1.2);
   }
-  const SPEED = 1.9; let speed = 0;
+  const SPEED = 1.6; let speed = 0;
   if (mx || mz) {
     const moved = tryMove(mx * SPEED * dt, mz * SPEED * dt);
     if (moved) { speed = Math.hypot(mx, mz); avatar.rotation.y = angLerp(avatar.rotation.y, Math.atan2(mx, mz), Math.min(1, dt * 12)); }
     else if (path) { path = null; marker.visible = false; }
   }
   animatePerson(avatar, speed, dt, false);
-  // 解說觸發
-  if (!frozen) {
+  if (!frozen && cam.mode !== 'sand') {
     let near = -1, nd = 9; SPOTS.forEach((s, i) => { const d = Math.hypot(s.p[0] - avatar.position.x, s.p[1] - avatar.position.z); if (d < nd) { nd = d; near = i; } });
-    if (active >= 0) { const s = SPOTS[active]; if (Math.hypot(s.p[0] - avatar.position.x, s.p[1] - avatar.position.z) > 1.7) deactivate(); }
-    if (active < 0 && near >= 0 && nd < 0.9 && near !== suppressed) activate(near);
-    if (suppressed >= 0 && active < 0) { const s = SPOTS[suppressed]; if (Math.hypot(s.p[0] - avatar.position.x, s.p[1] - avatar.position.z) > 1.7) suppressed = -1; }
+    if (active >= 0) { const s = SPOTS[active]; if (Math.hypot(s.p[0] - avatar.position.x, s.p[1] - avatar.position.z) > 1.5) deactivate(); }
+    if (active < 0 && near >= 0 && nd < 0.75 && near !== suppressed) activate(near);
+    if (suppressed >= 0 && active < 0) { const s = SPOTS[suppressed]; if (Math.hypot(s.p[0] - avatar.position.x, s.p[1] - avatar.position.z) > 1.5) suppressed = -1; }
   }
-  // 解說員
   if (guide.visible) {
-    const ud = guide.userData;
-    if (active >= 0) { ud.appear = Math.min(1, (ud.appear || 0) + dt * 2.2); const a = ud.appear, s = reduce ? 1 : 1 + Math.sin(a * Math.PI) * 0.18 * (1 - a); guide.scale.setScalar(Math.max(0.001, a * s)); }
-    else { ud.leave = (ud.leave || 0) + dt * 3; guide.scale.setScalar(Math.max(0.001, 1 - ud.leave)); if (ud.leave >= 1) guide.visible = false; }
+    const ud = guide.userData, B = ud.base;
+    if (active >= 0) { ud.appear = Math.min(1, (ud.appear || 0) + dt * 2.2); const a = ud.appear, s = reduce ? 1 : 1 + Math.sin(a * Math.PI) * 0.18 * (1 - a); guide.scale.setScalar(Math.max(0.001, a * s * B)); }
+    else { ud.leave = (ud.leave || 0) + dt * 3; guide.scale.setScalar(Math.max(0.001, (1 - ud.leave) * B)); if (ud.leave >= 1) guide.visible = false; }
     guide.rotation.y = angLerp(guide.rotation.y, Math.atan2(avatar.position.x - guide.position.x, avatar.position.z - guide.position.z), 0.1);
-    animatePerson(guide, 0, dt, active >= 0 && ud.appear < 1 || (active >= 0 && lineIdx === 0 && typing !== null));
-    guide.userData.parts.head.position.y = 1.5 + (typing ? Math.abs(Math.sin(t * 14)) * 0.012 : 0);
+    animatePerson(guide, 0, dt, active >= 0 && (ud.appear < 1 || (lineIdx === 0 && typing !== null)));
+    ud.parts.head.position.y = 1.5 + (typing ? Math.abs(Math.sin(t * 14)) * 0.012 : 0);
   }
   if (sparkle.userData.t !== undefined && sparkle.userData.t < 1) { sparkle.userData.t += dt * 1.4; const k = sparkle.userData.t; sparkle.scale.setScalar(1 + k * 2.2); sparkle.material.opacity = Math.max(0, 0.9 * (1 - k)); }
-  rings.forEach((r, i) => { const s = reduce ? 1 : 1 + Math.sin(t * 2.5 + i) * 0.07; r.scale.set(s, s, 1); r.userData.label.visible = i !== active; });
+  rings.forEach((r, i) => { const s = reduce ? 1 : 1 + Math.sin(t * 2.5 + i) * 0.07; r.scale.set(s, s, 1); r.visible = cam.mode !== 'sand'; r.userData.label.visible = i !== active && cam.mode !== 'sand'; });
   if (marker.visible) marker.material.opacity = 0.6 + Math.sin(t * 6) * 0.3;
-  // 窗戶
-  const wu = win.userData; wu.open += (wu.goal - wu.open) * Math.min(1, dt * 5); wu.panes[0].position.x = -0.245 + wu.open * 0.47;
-  // 鏡頭
-  if (cam.overview) {
-    camTarget.lerp(tmp.set(3.8, 0.5, 6.5), 0.08);
+  const wu = win.userData; wu.open += (wu.goal - wu.open) * Math.min(1, dt * 5); wu.panes[0].position.x = -0.23 + wu.open * 0.44;
+  updateSand(dt, t);
+  youTag.visible = cam.mode !== 'sand';
+  for (const id in wallGroups) wallGroups[id].visible = true;
+  stairWall.forEach(m => { m.visible = true; });
+  if (cam.mode === 'over') {
+    camTarget.lerp(tmp.set(ROOM.w / 2, 0.5, ROOM.d / 2), 0.08);
     camera.position.set(camTarget.x + cam.oDist * Math.sin(cam.oPitch) * Math.sin(cam.oYaw), camTarget.y + cam.oDist * Math.cos(cam.oPitch), camTarget.z + cam.oDist * Math.sin(cam.oPitch) * Math.cos(cam.oYaw));
-    camera.lookAt(camTarget);
-    for (const id in wallGroups) { const u = wallGroups[id].userData; wallGroups[id].visible = cam.oPitch < 0.2 || (camera.position.x - u.c[0]) * u.n[0] + (camera.position.z - u.c[1]) * u.n[1] > -0.2; }
+    camera.lookAt(camTarget); cutaway();
+  } else if (cam.mode === 'sand') {
+    const f = sandCam.fly;
+    if (f) { f.t = Math.min(1, f.t + dt / f.dur); const e = f.t < .5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2; sandCam.pos.lerpVectors(f.p0, f.p1, e); sandCam.tgt.lerpVectors(f.t0, f.t1, e); if (f.t >= 1) sandCam.fly = null; }
+    camera.position.copy(sandCam.pos); camera.lookAt(sandCam.tgt);
   } else {
-    for (const id in wallGroups) wallGroups[id].visible = true;
     if (cam.goalYaw !== null) { cam.yaw = angLerp(cam.yaw, cam.goalYaw, Math.min(1, dt * 2.5)); if (Math.abs(angLerp(cam.yaw, cam.goalYaw, 1) - cam.yaw) < 0.01) cam.goalYaw = null; }
     else if (speed > 0.1 && !joy && !(keys.a || keys.d) && path) cam.yaw = angLerp(cam.yaw, avatar.rotation.y, dt * 1.2);
-    camTarget.lerp(tmp.set(avatar.position.x, 1.35, avatar.position.z), Math.min(1, dt * 8));
+    camTarget.lerp(tmp.set(avatar.position.x, 1.0, avatar.position.z), Math.min(1, dt * 8));
     const hd = cam.dist * Math.cos(cam.pitch);
-    let cx = camTarget.x - Math.sin(cam.yaw) * hd, cz = camTarget.z - Math.cos(cam.yaw) * hd, cy = camTarget.y + cam.dist * Math.sin(cam.pitch);
-    // 不讓鏡頭穿牆
-    const k0 = Math.min(1,
-      cx < 0.15 ? (camTarget.x - 0.15) / (camTarget.x - cx) : 1, cx > 7.45 ? (7.45 - camTarget.x) / (cx - camTarget.x) : 1,
-      cz < 0.15 ? (camTarget.z - 0.15) / (camTarget.z - cz) : 1, cz > 12.85 ? (12.85 - camTarget.z) / (cz - camTarget.z) : 1);
-    cx = camTarget.x + (cx - camTarget.x) * k0; cz = camTarget.z + (cz - camTarget.z) * k0; cy = Math.min(2.75, camTarget.y + (cy - camTarget.y) * Math.max(k0, 0.6));
-    camera.position.set(cx, cy, cz); camera.lookAt(camTarget.x, camTarget.y - 0.1, camTarget.z);
+    camera.position.set(camTarget.x - Math.sin(cam.yaw) * hd, Math.min(4.2, camTarget.y + cam.dist * Math.sin(cam.pitch)), camTarget.z - Math.cos(cam.yaw) * hd);
+    camera.lookAt(camTarget.x, camTarget.y - 0.1, camTarget.z);
+    cutaway();
   }
-  // 小地圖上的自己
   const me = $('mine'); if (me) me.setAttribute('transform', `translate(${avatar.position.x.toFixed(2)} ${avatar.position.z.toFixed(2)}) rotate(${(-avatar.rotation.y * 180 / Math.PI).toFixed(1)})`);
   renderer.render(scene, camera);
 }
-// 初始鏡頭
-camTarget.set(START.x, 1.35, START.z);
-$('loadtxt').textContent = '準備好了';
-$('enter').disabled = false;
+camTarget.set(START.x, 1.05, START.z);
+ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;
 document.body.classList.add('ready');
 requestAnimationFrame(step);
-window.__showroom = { avatar, findPath, SPOTS, free };
+window.__showroom = { avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND };
 })();

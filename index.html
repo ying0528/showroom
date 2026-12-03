@@ -61,10 +61,24 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 body.talking #stick{display:none}
 @media (min-width:1000px){#dlg{left:18px;transform:translate(0,24px)}#dlg.show{transform:none}}
 
-/* 沙盤 */
-#sand{position:fixed;inset:0;z-index:20;background:#14110e}
-#sand iframe{width:100%;height:100%;border:0;display:block}
-#sandclose{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:2;min-height:46px;padding:0 24px;border-radius:23px;background:var(--gold);color:#fff;font-weight:700;letter-spacing:.1em;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+/* 沙盤模式 */
+#smodes{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:7;display:flex;gap:4px;padding:6px;border-radius:28px;background:rgba(251,250,246,.92);backdrop-filter:blur(8px);box-shadow:0 8px 28px rgba(30,25,10,.18);max-width:calc(100% - 20px);overflow-x:auto}
+#smodes button{flex:none;display:flex;align-items:center;gap:7px;min-height:42px;padding:0 15px;border-radius:21px;font-size:14px;letter-spacing:.06em;color:var(--g800);white-space:nowrap}
+#smodes button.on{background:var(--g800);color:#fff}
+#smodes .k{width:9px;height:9px;border-radius:50%;background:#c9a477}
+#smodes .k-all{display:none}#smodes .k-site{background:#8fc8ff}#smodes .k-traffic{background:#4f6bff}#smodes .k-edu{background:#ffaf55}#smodes .k-life{background:#e98aa8}#smodes .k-park{background:#4f9a45}
+#sinfo{position:fixed;right:18px;top:78px;z-index:7;width:300px;max-height:calc(100% - 180px);overflow:auto;background:rgba(251,250,246,.92);backdrop-filter:blur(8px);border-radius:14px;padding:18px 20px;box-shadow:0 8px 28px rgba(30,25,10,.16)}
+#sinfo small{font-size:12px;letter-spacing:.3em;color:var(--gold);font-weight:700}
+#sinfo h3{font:700 24px/1.2 "Noto Serif TC",serif;letter-spacing:.12em;color:var(--g800);margin:4px 0 8px}
+#sinfo p{font-size:15px;line-height:1.8;color:#3c3a35}
+#slist{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#slist button{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid #dcd3c3;font-size:13px;color:#3c3a35}
+#slist button:hover{border-color:var(--gold);color:var(--g800)}
+#slist i{width:12px;height:4px;border-radius:2px}
+#shint{position:fixed;left:18px;top:78px;z-index:7;font-size:13px;color:#5d574c;background:rgba(251,250,246,.8);padding:6px 12px;border-radius:14px}
+#sexit{position:fixed;left:18px;bottom:20px;z-index:7;min-height:46px;padding:0 22px;border-radius:23px;background:var(--gold);color:#fff;font-weight:700;letter-spacing:.1em;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+body.sand #mini,body.sand #stick,body.sand #viewbtn{display:none!important}
+@media (max-width:700px){#sinfo{left:10px;right:10px;top:auto;bottom:80px;width:auto;max-height:34vh;padding:12px 14px}#sinfo h3{font-size:19px}#sinfo p{font-size:14px}#shint{display:none}#sexit{left:auto;right:10px;top:62px;bottom:auto;min-height:40px;padding:0 16px}#smodes{bottom:14px}}
 
 /* 開場 */
 #intro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,rgba(18,61,39,.93),rgba(18,40,28,.9));color:#fff;transition:opacity .7s}
@@ -137,7 +151,12 @@ body.talking #stick{display:none}
 </div>
 
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
-<div id="sand" hidden><button id="sandclose">返回接待中心</button></div>
+<div id="sandui" hidden>
+  <div id="smodes" role="toolbar" aria-label="沙盤主題"></div>
+  <aside id="sinfo"><small>數位沙盤</small><h3 id="sname">全覽</h3><p id="sdesc"></p><ul id="slist"></ul></aside>
+  <div id="shint">拖曳旋轉・滾輪或雙指縮放・點發光建築看介紹</div>
+  <button id="sexit">離開沙盤</button>
+</div>
 <div id="toast" role="status"></div>
 
 <div id="intro">
