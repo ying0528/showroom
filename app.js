@@ -19,10 +19,10 @@ const WALLS = [
 ];
 // 照片牆：[牆, 起點 s0, 終點 s1, 下緣高, 上緣高, 檔名, 離牆距離]
 const PHOTOS = [
-  ['AW', 1.94, 6.35, 0.12, 2.43, 'wall_wanxiang', 0.012],
+  ['AW', 0, 6.6, 0.02, 2.43, 'wall_wanxiang_full', 0.012],
   ['E', 3.1, 6.6, 0.04, 2.66, 'wall_green', 0.1],
-  ['E', 6.75, 12.75, 0.0, 2.38, 'wall_bath', 0.012],
-  ['BS', 1.165, 5.155, 0.0, 2.43, 'wall_cert', 0.012],
+  ['E', 6.6, 13.3, 0.0, 2.38, 'wall_bath_full', 0.012],
+  ['BS', 0, 5.3, 0.0, 2.43, 'wall_cert_full', 0.012],
   ['BW', 0.0, 6.68, 0.0, 2.43, 'wall_smart', 0.012]
 ];
 const LED = { x0: 1.24, x1: 3.86, y0: 1.12, y1: 2.53 };
@@ -178,8 +178,6 @@ for (const p of PHOTOS) onWall(p[0], p[1], p[2], p[3], p[4], photoMat(p[5]), p[6
 // 燈帶（照片沒涵蓋的牆段補上）
 const stripMat = new T.MeshBasicMaterial({ color: 0xffdcaa, toneMapped: false });
 function strip(id, s0, s1, y, h) { const w = wallOf(id), [x, z] = along(w, (s0 + s1) / 2); const m = addBox(s1 - s0, h, 0.04, stripMat, x + w.n[0] * 0.02, y, z + w.n[1] * 0.02, wallGroups[id]); m.rotation.y = facing(w.n); }
-strip('AW', 0, 1.94, 2.33, 0.1); strip('AW', 0, 1.94, 0.08, 0.14); strip('AW', 6.35, 6.6, 2.33, 0.1); strip('AW', 6.35, 6.6, 0.08, 0.14);
-strip('BS', 0, 1.165, 2.36, 0.08); strip('BS', 0, 1.165, 0.08, 0.14); strip('E', 12.75, 13.3, 2.33, 0.08); strip('E', 12.75, 13.3, 0.08, 0.14);
 
 // 北牆（LED 牆）：米色斜角＋暗門＋LED 螢幕
 { const t = ctex(1060, 570, (g, w, h) => {
@@ -376,7 +374,7 @@ function buildSand(D) {
     const beam = new T.Mesh(new T.CylinderGeometry(10 * K, 24 * K, 1.3, 32, 1, true), new T.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false }));
     beam.position.set(site.x, site.h + 0.65, site.z); g.add(beam); SAND.beam = beam;
   }
-  SAND.ready = true; setSandMode(SAND.mode, false);
+  SAND.ready = true; applySand(false);
 }
 function buildLandmark([id, name, cat, x, z, w, d, h, type], foot) {
   const g = new T.Group(); g.position.set(Lx(x), 0, Lx(z)); SAND.group.add(g);
@@ -566,7 +564,7 @@ function tapAt(cx, cy) {
   if (hb) { pressBtn(hb.object.userData.btn); return; }
   if (cam.mode === 'sand') { const h = ray.intersectObjects(SAND.lmMeshes, false)[0]; if (h) focusLandmark(h.object.userData.lm); return; }
   const tbl = ray.intersectObject(SAND.plate)[0], hit = ray.intersectObject(floor)[0];
-  if (tbl && (!hit || tbl.distance < hit.distance)) { enterSand(); return; }
+  if (tbl && (!hit || tbl.distance < hit.distance)) { enterSand(false); return; }
   if (!hit) return;
   walkTo(hit.point.x, hit.point.z);
 }
@@ -588,34 +586,51 @@ function moveJoy(e) { const r = stick.getBoundingClientRect(), R0 = r.width / 2;
 const sandUI = $('sandui'), sinfo = $('sinfo');
 const toWorld = v => new T.Vector3(TABLE.x + v[0] * K, TABLE.y + v[1] * K, TABLE.z + v[2] * K);
 function flySand(pos, tgt, dur = 1.6) { sandCam.fly = { t: 0, dur: reduce ? 0.01 : dur, p0: sandCam.pos.clone(), t0: sandCam.tgt.clone(), p1: clampRoom(pos), t1: tgt }; }
-function enterSand() {
+function enterSand(keepView) {
   if (cam.mode === 'sand') return;
   cam.mode = 'sand'; path = null; marker.visible = false;
   sandCam.pos.copy(camera.position); sandCam.tgt.set(TABLE.x, TABLE.y, TABLE.z);
   closeDialog(); sandUI.hidden = false; SAND.pressed = true; document.body.classList.add('sand');
-  setSandMode(SAND.mode || 'all', true);
+  if (!SAND.on.size) { SAND.on = new Set(TOPICS); SAND.last = 'all'; }
+  applySand(!keepView);
 }
 function exitSand() { if (cam.mode !== 'sand') return; cam.mode = 'walk'; sandUI.hidden = true; document.body.classList.remove('sand'); sandCam.fly = null; }
-function setSandMode(m, fly = true) {
-  SAND.mode = m;
-  const cats = MODE_CATS[m];
-  for (const l of SAND.landmarks) l.target = cats.includes(l.cat) ? 1 : m === 'all' ? .6 : .08;
-  for (const s of SAND.signs) s.target = s.cat === 'line' ? (m === 'traffic' ? 1 : 0) : s.cat === 'park' ? (m === 'park' ? 1 : 0) : (cats.includes(s.cat) ? 1 : 0);
-  for (const l of SAND.lines) { l.target = m === 'traffic' ? 1 : m === 'all' ? .7 : .25; if (m === 'traffic' && fly) l.shown = 0; }
+// 沙盤按鈕可同時開啟多個：SAND.on 是目前點亮的主題集合
+const TOPICS = ['site', 'traffic', 'edu', 'life', 'park'];
+SAND.on = new Set(); SAND.last = 'all';
+function applySand(fly) {
+  const on = SAND.on, any = on.size > 0;
+  for (const l of SAND.landmarks) l.target = !any ? .6 : (on.has(l.cat) || l.cat === 'site') ? 1 : .08;
+  for (const s of SAND.signs) s.target = s.cat === 'line' ? (on.has('traffic') ? 1 : 0) : s.cat === 'park' ? (on.has('park') ? 1 : 0) : (any && (on.has(s.cat) || s.cat === 'site') ? 1 : 0);
+  for (const l of SAND.lines) l.target = on.has('traffic') ? 1 : !any ? .7 : .25;
+  const m = SAND.last;
   if (fly && cam.mode === 'sand') { const v = MODE_VIEW[m]; flySand(toWorld(v[0]), toWorld(v[1])); }
-  $('sname').textContent = CATS[m]; $('sdesc').textContent = MODE_TXT[m];
-  const items = m === 'all' ? [] : m === 'park' ? PARKS.map(p => ({ name: p[0], x: Lx(p[1]), z: Lx(p[2]), h: 10 * K })) : m === 'traffic' ? SAND.lines.map(l => ({ name: l.name, line: l })) : SAND.landmarks.filter(l => l.cat === m && l.id !== 'twin2' && l.id !== 'wh2');
+  const names = TOPICS.filter(t => on.has(t)).map(t => CATS[t]);
+  $('sname').textContent = names.length === TOPICS.length ? '全覽' : names.length ? names.join('・') : '全覽';
+  $('sdesc').textContent = MODE_TXT[names.length && m !== 'all' ? m : 'all'];
+  const items = [];
+  if (on.has('traffic')) SAND.lines.forEach(l => items.push({ name: l.name, line: l }));
+  for (const t of ['site', 'edu', 'life']) if (on.has(t)) SAND.landmarks.filter(l => l.cat === t && l.id !== 'twin2' && l.id !== 'wh2').forEach(l => items.push(l));
+  if (on.has('park')) PARKS.forEach(p => items.push({ name: p[0], x: Lx(p[1]), z: Lx(p[2]), h: 10 * K }));
   const ul = $('slist'); ul.innerHTML = items.map((s, i) => `<li><button data-i="${i}">${s.line ? `<i style="background:#${s.line.color.toString(16).padStart(6, '0')}"></i>` : ''}${esc(s.name)}</button></li>`).join('');
   ul.onclick = e => { const b = e.target.closest('button'); if (!b) return; const o = items[+b.dataset.i];
+    if (cam.mode !== 'sand') enterSand(true);
     if (o.line) { const a = o.line.curve.getPointAt(.5); flySand(toWorld([a.x / K - 180, 420, a.z / K + 360]), toWorld([a.x / K, 0, a.z / K])); }
     else flyTo(o); };
 }
+function setSandMode(m, fly) { if (m === 'all') { SAND.on = new Set(TOPICS); } else SAND.on.add(m); SAND.last = m; applySand(fly); }
 function flyTo(o) { const hh = (o.h || 30 * K) / K; flySand(toWorld([o.x / K - 120, hh + 170, o.z / K + 210]), toWorld([o.x / K, hh * .35, o.z / K])); }
 function focusLandmark(id) { const l = SAND.landmarks.find(x => x.id === id) || SAND.landmarks.find(x => x.id === id.replace('2', '1')); if (!l) return; flyTo(l); toast(l.name.replace('（本案）', '')); }
 function pressBtn(m) {
   const b = BTN.find(x => x.m === m); if (b) b.press = 1;
-  SAND.pressed = true; setSandMode(m, cam.mode === 'sand');
-  if (cam.mode !== 'sand') toast(CATS[m] + (m === 'all' ? '：全部機能點亮' : '：已點亮'));
+  SAND.pressed = true;
+  let msg;
+  if (m === 'all') { const allOn = TOPICS.every(t => SAND.on.has(t)); SAND.on = allOn ? new Set() : new Set(TOPICS); msg = allOn ? '全部關閉' : '全部機能點亮'; }
+  else { const had = SAND.on.has(m); if (had) SAND.on.delete(m); else SAND.on.add(m); msg = CATS[m] + (had ? '：關閉' : '：點亮'); if (!had) SAND.last = m; }
+  if (m === 'all') SAND.last = 'all';
+  applySand(cam.mode === 'sand');
+  if (b && b.press && 'traffic' === m && SAND.on.has('traffic')) SAND.lines.forEach(l => { l.shown = 0; });
+  toast(msg);
 }
 $('sexit').addEventListener('click', exitSand);
 
@@ -740,20 +755,20 @@ function animatePerson(p, speed, dt, wave) {
   P.head.rotation.y = speed > 0.05 ? 0 : Math.sin(p.userData.phase * 0.5) * 0.08;
 }
 function updateSand(dt, t) {
-  for (const b of BTN) { const on = SAND.pressed && b.m === SAND.mode; b.press = Math.max(0, b.press - dt * 5); b.cap.position.z = 0.012 - b.press * 0.008; b.cap.material.emissiveIntensity += ((on ? 0.9 : 0) - b.cap.material.emissiveIntensity) * Math.min(1, dt * 8); b.ring.material.color.copy(b.base).multiplyScalar(on ? 1 : 0.35 + Math.sin(t * 2 + b.g.position.x * 9) * 0.05); }
+  for (const b of BTN) { const on = b.m === 'all' ? TOPICS.every(t => SAND.on.has(t)) : SAND.on.has(b.m); b.press = Math.max(0, b.press - dt * 5); b.cap.position.z = 0.012 - b.press * 0.008; b.cap.material.emissiveIntensity += ((on ? 0.9 : 0) - b.cap.material.emissiveIntensity) * Math.min(1, dt * 8); b.ring.material.color.copy(b.base).multiplyScalar(on ? 1 : 0.35 + Math.sin(t * 2 + b.g.position.x * 9) * 0.05); }
   const nearTable = Math.hypot(avatar.position.x - TABLE.x, avatar.position.z - TABLE.z) < 3.3;
-  sinfo.hidden = !(cam.mode === 'sand' || (SAND.pressed && nearTable && !cur));
+  sinfo.hidden = !(cam.mode === 'sand' || (SAND.on.size && nearTable && !cur));
   if (!SAND.ready) return;
   for (const l of SAND.landmarks) { l.lit += (l.target - l.lit) * Math.min(1, dt * 3); for (const m of l.mats) m.emissiveIntensity = l.lit * (m.map ? 0.25 : 0.75); }
-  const show = cam.mode === 'sand' || (SAND.pressed && SAND.mode !== 'all');
+  const show = true;
   for (const s of SAND.signs) { s.o += ((show ? s.target : 0) - s.o) * Math.min(1, dt * 4); s.sp.material.opacity = s.o; s.sp.visible = s.o > 0.02; }
   for (const l of SAND.lines) {
     l.shown = Math.min(1, l.shown + dt * 0.6);
     const n = Math.floor(l.total * l.shown / 3) * 3; l.mesh.geometry.setDrawRange(0, n); l.glow.geometry.setDrawRange(0, n);
     l.mesh.material.opacity = l.target; l.glow.material.opacity = .22 * l.target;
-    for (const p of l.pulses) { p.userData.t = (p.userData.t + dt * 0.05) % 1; p.position.copy(l.curve.getPointAt(p.userData.t)); p.position.y += 2 * K; p.material.opacity = show && SAND.mode === 'traffic' && l.shown > p.userData.t ? 0.9 : 0; }
+    for (const p of l.pulses) { p.userData.t = (p.userData.t + dt * 0.05) % 1; p.position.copy(l.curve.getPointAt(p.userData.t)); p.position.y += 2 * K; p.material.opacity = SAND.on.has('traffic') && l.shown > p.userData.t ? 0.9 : 0; }
   }
-  if (SAND.beam) { const on = show ? (SAND.mode === 'site' ? 1 : SAND.mode === 'all' ? .45 : 0) : 0; SAND.beam.material.opacity += (on * 0.28 - SAND.beam.material.opacity) * Math.min(1, dt * 3); SAND.beam.rotation.y = t * 0.3; }
+  if (SAND.beam) { const on = SAND.on.has('site') ? 1 : 0; SAND.beam.material.opacity += (on * 0.28 - SAND.beam.material.opacity) * Math.min(1, dt * 3); SAND.beam.rotation.y = t * 0.3; }
 }
 function camOk(x, z) {
   if (x < 0.15 || x > ROOM.w - 0.15 || z < 0.15 || z > ROOM.d - 0.15) return false;
