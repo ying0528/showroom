@@ -43,8 +43,11 @@ const ZONES = [
 const SPOTS = ZONES.map((z, i) => Object.assign({ zone: z }, CFG.spots[i] || { title: '展示區 ' + (i + 1), lines: [''] }));
 const GREET = { title: '歡迎光臨', lines: ['您好，我是' + (CFG.guideName || '銷售人員') + '！請走到想了解的展示牆前面，再按一次「呼叫銷售人員」，我就為您介紹那面牆的內容。'] };
 const zoneDist = (z, x, y) => Math.hypot(Math.max(z[0] - x, 0, x - z[1]), Math.max(z[2] - y, 0, y - z[3]));
-function zoneAt(x, z) { let best = -1, bd = 1.2; SPOTS.forEach((s, i) => { const d = zoneDist(s.zone, x, z); if (d < bd - 1e-6) { bd = d; best = i; } }); return best; }
-const START = { x: 3.4, z: 6.3, yaw: Math.PI };
+function zoneAt(x, z) { let best = -1, bd = 1.2; FL.spots.forEach((s, i) => { const d = zoneDist(s.zone, x, z); if (d < bd - 1e-6) { bd = d; best = i; } }); return best; }
+const B1_ARRIVE = { x: 4.4, z: 4.35, yaw: -0.7 };            // 從 1F 下樓到 B1 的位置
+const F1_ARRIVE = { x: 5.45, z: 1.8, yaw: 0 };                // 從 B1 上樓到 1F 的位置
+const START = { floor: 'f1', x: 7.4, z: 10.1, yaw: -2.68 };    // 一進門（1F 入口）
+const F1Y = 4.2;                                               // 1F 地板高度（在 B1 上方）
 const H2 = TABLE.size / 2;
 const OBST = [
   [TABLE.x - H2, TABLE.x + H2, TABLE.z - H2, TABLE.z + H2],
@@ -61,15 +64,20 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ================= 走動判定與尋路 ================= */
-const free = (x, z, r = R) => {
-  if (x < BOUND[0] + r || x > BOUND[1] - r || z < BOUND[2] + r || z > BOUND[3] - r) return false;
-  for (const o of OBST) if (x > o[0] - r && x < o[1] + r && z > o[2] - r && z < o[3] + r) return false;
+let FL = { id: 'b1', w: ROOM.w, d: ROOM.d, bound: BOUND, obst: OBST, spots: SPOTS };
+const free = (x, z, r = R, fl = FL) => {
+  const B = fl.bound;
+  if (x < B[0] + r || x > B[1] - r || z < B[2] + r || z > B[3] - r) return false;
+  for (const o of fl.obst) if (x > o[0] - r && x < o[1] + r && z > o[2] - r && z < o[3] + r) return false;
   return true;
 };
-const CS = 0.15, GX = Math.ceil(ROOM.w / CS), GZ = Math.ceil(ROOM.d / CS);
-const grid = new Uint8Array(GX * GZ);
-for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) grid[j * GX + i] = free((i + .5) * CS, (j + .5) * CS, R + 0.03) ? 1 : 0;
-const cellOf = (x, z) => [clamp(Math.floor(x / CS), 0, GX - 1), clamp(Math.floor(z / CS), 0, GZ - 1)];
+const CS = 0.15;
+function makeGrid(fl) {
+  fl.GX = Math.ceil(fl.w / CS); fl.GZ = Math.ceil(fl.d / CS); fl.grid = new Uint8Array(fl.GX * fl.GZ);
+  for (let j = 0; j < fl.GZ; j++) for (let i = 0; i < fl.GX; i++) fl.grid[j * fl.GX + i] = free((i + .5) * CS, (j + .5) * CS, R + 0.03, fl) ? 1 : 0;
+}
+makeGrid(FL);
+const cellOf = (x, z) => [clamp(Math.floor(x / CS), 0, FL.GX - 1), clamp(Math.floor(z / CS), 0, FL.GZ - 1)];
 const clear = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 0.06); for (let k = 1; k <= n; k++) { const t = k / n; if (!free(ax + (bx - ax) * t, az + (bz - az) * t)) return false; } return true; };
 function nearestFree(x, z) {
   if (free(x, z)) return [x, z];
@@ -80,6 +88,7 @@ function findPath(ax, az, bx, bz) {
   const end = nearestFree(bx, bz); if (!end) return null;
   [bx, bz] = end;
   if (clear(ax, az, bx, bz)) return [[bx, bz]];
+  const GX = FL.GX, GZ = FL.GZ, grid = FL.grid;
   const [si, sj] = cellOf(ax, az), [ei, ej] = cellOf(bx, bz);
   const N = GX * GZ, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
   const open = [[0, sj * GX + si]]; g[sj * GX + si] = 0;
@@ -220,9 +229,9 @@ const win = new T.Group(); {
 }
 
 // 樓梯（沿東牆往北上樓）＋米色斜牆＋燈條
-const stairWall = [];
+const stairWall = [], b1Stairs = [];
 { const d = (STAIR.z1 - STAIR.z0) / STAIR.n, sm = std(0xdedad3, 0.6);
-  for (let i = 0; i < STAIR.n; i++) { const h = 0.165 * (i + 1); shade(addBox(STAIR.x1 - STAIR.x0, h, d, sm, (STAIR.x0 + STAIR.x1) / 2, h / 2, STAIR.z1 - d * (i + 0.5))); addBox(STAIR.x1 - STAIR.x0, 0.012, 0.02, 0xbdb6aa, (STAIR.x0 + STAIR.x1) / 2, h, STAIR.z1 - d * i - 0.01); }
+  for (let i = 0; i < STAIR.n; i++) { const h = 0.165 * (i + 1); b1Stairs.push(addBox(STAIR.x1 - STAIR.x0, h, d, sm, (STAIR.x0 + STAIR.x1) / 2, h / 2, STAIR.z1 - d * (i + 0.5))); shade(b1Stairs[b1Stairs.length - 1]); addBox(STAIR.x1 - STAIR.x0, 0.012, 0.02, 0xbdb6aa, (STAIR.x0 + STAIR.x1) / 2, h, STAIR.z1 - d * i - 0.01); }
   const sh = new T.Shape(); sh.moveTo(STAIR.z1 + 0.05, 0); sh.lineTo(0, 0); sh.lineTo(0, ROOM.h); sh.lineTo(STAIR.z1 + 0.05, 1.0); sh.closePath();
   const m = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false }), std(0xd2b68f, 0.8)); m.rotation.y = -Math.PI / 2; m.position.set(STAIR.x0, 0, 0); shade(m); scene.add(m); stairWall.push(m);
   const len = Math.hypot(STAIR.z1 + 0.05, ROOM.h - 1.0), led = addBox(0.02, 0.03, len, stripMat, STAIR.x0 - 0.105, (ROOM.h + 1.0) / 2 - 0.08, (STAIR.z1 + 0.05) / 2);
@@ -411,6 +420,29 @@ function buildLandmark([id, name, cat, x, z, w, d, h, type], foot) {
 pending++;
 fetch('assets/sand/sand.json').then(r => r.json()).then(d => { loaded++; progress(); buildSand(d); }).catch(() => { loaded++; progress(); });
 
+/* ================= 樓層：B1 收進群組、建立 1F ================= */
+const b1Group = new T.Group(); b1Group.name = 'B1';
+scene.children.slice().forEach(o => { if (o !== sun && o !== sun.target && !o.isHemisphereLight) b1Group.add(o); });
+scene.add(b1Group);
+const B1_STAIRS = b1Stairs;
+const f1Group = new T.Group(); f1Group.position.set(-3.7, F1Y, 0); scene.add(f1Group);
+const F1 = window.buildFloor1 ? window.buildFloor1({ T, addBox, std, ctex, photo, shade, rrect, FONT, SERIF }, f1Group) : null;
+// 1F 展示區（看不見的範圍）：[x0, x1, z0, z1]，順序對應 content.js 的 spotsF1
+const ZONES_F1 = [
+  [0, 5.4, 7.6, 11],        // 深色長桌區
+  [6.0, 9, 8.0, 11],        // 入口・聖誕活動
+  [4.8, 6.6, 3.0, 7.6],     // 吧檯・門鎖樣品
+  [6.6, 9, 2.7, 7.6],       // 洽談桌
+  [5.8, 9, 0, 2.7],         // 娃娃屋（房型模型）
+  [4.8, 5.8, 1.5, 3.0]      // 購屋立牌
+];
+const SPOTS_F1 = ZONES_F1.map((z, i) => Object.assign({ zone: z }, (CFG.spotsF1 || [])[i] || { title: '展示區', lines: [''] }));
+const FLOORS = {
+  b1: Object.assign(FL, { name: 'B1', group: b1Group, floors: [floor], stairMeshes: B1_STAIRS, ceil, stair: { zone: [4.2, 5.25, 3.25, 4.0], core: null, to: 'f1', label: '上樓到 1F' }, arrive: B1_ARRIVE }),
+  f1: F1 && Object.assign({ id: 'f1', name: '1F', group: f1Group, spots: SPOTS_F1, ceil: F1.ceil, stair: { zone: [4.8, 5.9, 0, 1.6], core: [5.25, 5.9, 0, 1.25], to: 'b1', label: '下樓到 B1' }, arrive: F1_ARRIVE }, F1)
+};
+if (FLOORS.f1) makeGrid(FLOORS.f1);
+
 /* ================= 人物 ================= */
 function person(o) {
   const g = new T.Group(), parts = {};
@@ -537,7 +569,7 @@ canvas.addEventListener('pointermove', e => {
     if (pinch) zoom(pinch / d); pinch = d;
   }
 });
-canvas.addEventListener('mousemove', e => { if (ptrs.size || frozen) return; setNdc(e.clientX, e.clientY); const over = ray.intersectObjects(BTN_HIT, false).length || (cam.mode === 'sand' ? ray.intersectObjects(SAND.lmMeshes, false).length : ray.intersectObject(SAND.plate).length); canvas.style.cursor = over ? 'pointer' : ''; });
+canvas.addEventListener('mousemove', e => { if (ptrs.size || frozen) return; setNdc(e.clientX, e.clientY); const over = ray.intersectObjects(FL.stairMeshes || [], false).length || (FL.id === 'b1' && (ray.intersectObjects(BTN_HIT, false).length || (cam.mode === 'sand' ? ray.intersectObjects(SAND.lmMeshes, false).length : ray.intersectObject(SAND.plate).length))); canvas.style.cursor = over ? 'pointer' : ''; });
 const endPtr = e => {
   if (down && ptrs.size === 1 && down.moved <= 6 && performance.now() - down.t < 450) tapAt(e.clientX, e.clientY);
   ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; down = null;
@@ -560,13 +592,19 @@ function setNdc(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx 
 function tapAt(cx, cy) {
   if (frozen) return;
   setNdc(cx, cy);
-  const hb = ray.intersectObjects(BTN_HIT, false)[0];
-  if (hb) { pressBtn(hb.object.userData.btn); return; }
-  if (cam.mode === 'sand') { const h = ray.intersectObjects(SAND.lmMeshes, false)[0]; if (h) focusLandmark(h.object.userData.lm); return; }
-  const tbl = ray.intersectObject(SAND.plate)[0], hit = ray.intersectObject(floor)[0];
-  if (tbl && (!hit || tbl.distance < hit.distance)) { enterSand(false); return; }
+  const onB1 = FL.id === 'b1';
+  if (onB1) {
+    const hb = ray.intersectObjects(BTN_HIT, false)[0];
+    if (hb) { pressBtn(hb.object.userData.btn); return; }
+    if (cam.mode === 'sand') { const h = ray.intersectObjects(SAND.lmMeshes, false)[0]; if (h) focusLandmark(h.object.userData.lm); return; }
+  }
+  const hit = ray.intersectObjects(FL.floors, false)[0], st = ray.intersectObjects(FL.stairMeshes || [], false)[0];
+  if (onB1) { const tbl = ray.intersectObject(SAND.plate)[0]; if (tbl && (!hit || tbl.distance < hit.distance) && (!st || tbl.distance < st.distance)) { enterSand(false); return; } }
+  // 點樓梯：走到樓梯口後自動上／下樓
+  if (st && (!hit || st.distance < hit.distance)) { const z = FL.stair.zone; walkTo((z[0] + z[1]) / 2, (z[2] + z[3]) / 2); stairPending = true; return; }
   if (!hit) return;
-  walkTo(hit.point.x, hit.point.z);
+  const o = FL.group.position;
+  walkTo(hit.point.x - o.x, hit.point.z - o.z);
 }
 function walkTo(x, z) {
   const p = findPath(avatar.position.x, avatar.position.z, x, z);
@@ -587,7 +625,7 @@ const sandUI = $('sandui'), sinfo = $('sinfo');
 const toWorld = v => new T.Vector3(TABLE.x + v[0] * K, TABLE.y + v[1] * K, TABLE.z + v[2] * K);
 function flySand(pos, tgt, dur = 1.6) { sandCam.fly = { t: 0, dur: reduce ? 0.01 : dur, p0: sandCam.pos.clone(), t0: sandCam.tgt.clone(), p1: clampRoom(pos), t1: tgt }; }
 function enterSand(keepView) {
-  if (cam.mode === 'sand') return;
+  if (cam.mode === 'sand' || FL.id !== 'b1') return;
   cam.mode = 'sand'; path = null; marker.visible = false;
   sandCam.pos.copy(camera.position); sandCam.tgt.set(TABLE.x, TABLE.y, TABLE.z);
   closeDialog(); sandUI.hidden = false; SAND.pressed = true; document.body.classList.add('sand');
@@ -650,7 +688,7 @@ function callSales() {
   if (cam.mode === 'sand') exitSand();
   const i = zoneAt(avatar.position.x, avatar.position.z);
   stopNoise(); setWindow(false);
-  active = i; cur = i >= 0 ? SPOTS[i] : GREET; lineIdx = 0;
+  active = i; cur = i >= 0 ? FL.spots[i] : GREET; lineIdx = 0;
   const [gx, gz] = placeGuide();
   guide.position.set(gx, 0, gz); guide.visible = true; guide.userData.appear = 0; guide.userData.leave = 0;
   guide.rotation.y = Math.atan2(avatar.position.x - gx, avatar.position.z - gz);
@@ -710,6 +748,8 @@ function stopNoise() { if (!noise) return; try { noise.nodes.forEach(n => { if (
 /* ================= 小地圖 ================= */
 const mini = $('minisvg');
 function buildMini() {
+  mini.setAttribute('viewBox', `-0.3 -0.3 ${FL.w + 0.6} ${FL.d + 0.6}`);
+  if (FL.id === 'f1') { mini.innerHTML = FL.mini + `<g id="mine"><circle r=".3" fill="#b0904f" stroke="#fff" stroke-width=".08"/><path d="M0 .65 L-.22 .32 L.22 .32Z" fill="#b0904f"/></g>`; return; }
   let o = `<rect x="0" y="0" width="${ROOM.w}" height="${ROOM.d}" fill="#efe9de"/>`;
   o += `<rect x="${TABLE.x - H2}" y="${TABLE.z - H2}" width="${TABLE.size}" height="${TABLE.size}" fill="#cbb48c" rx=".1"/>`;
   o += `<rect x="${STAIR.x0}" y="0" width="${STAIR.x1 - STAIR.x0}" height="${STAIR.z1}" fill="#d8d3ca"/><rect x="0" y="6.35" width=".5" height=".5" fill="#555"/>`;
@@ -719,12 +759,40 @@ function buildMini() {
   o += `<g id="mine"><circle r=".3" fill="#b0904f" stroke="#fff" stroke-width=".08"/><path d="M0 .65 L-.22 .32 L.22 .32Z" fill="#b0904f"/></g>`;
   mini.innerHTML = o;
 }
-mini.setAttribute('viewBox', `-0.3 -0.3 ${ROOM.w + 0.6} ${ROOM.d + 0.6}`);
 mini.addEventListener('click', e => { if (frozen) return; const pt = mini.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = mini.getScreenCTM(); if (!m) return; const q = pt.matrixTransform(m.inverse()); exitSand(); walkTo(q.x, q.y); });
-buildMini();
+
+/* ================= 換樓層 ================= */
+let toastT = 0, zoneT = 0; const callSub = $('callsub');
+const stairBtn = $('stairbtn'), fade = $('fade');
+let switching = false, stairPending = false;
+function setFloor(id) {
+  const nf = FLOORS[id]; if (!nf) return;
+  for (const k in FLOORS) if (FLOORS[k]) FLOORS[k].group.visible = k === id;
+  FL = nf;
+  [guide, sparkle, marker].forEach(o => FL.group.add(o));
+  guide.visible = false; marker.visible = false; path = null; stairPending = false;
+  buildMini();
+  document.querySelectorAll('#floorbar button').forEach(b => b.classList.toggle('on', b.dataset.f === id));
+  stairBtn.textContent = FL.stair.label; stairBtn.hidden = true; zoneT = 0;
+}
+function goFloor(id, at) {
+  if (switching || !FLOORS[id] || (FL.id === id && !at)) return;
+  switching = true; frozen = true; dismiss(); exitSand();
+  fade.classList.add('on');
+  setTimeout(() => {
+    setFloor(id);
+    const a = at || FL.arrive; avatar.position.set(a.x, 0, a.z); cam.yaw = cam.yawT = a.yaw; cam.pitch = cam.pitchT = -0.08; cam.goalYaw = null;
+    vel.x = vel.y = 0; blockedT = 0;
+    setTimeout(() => { fade.classList.remove('on'); frozen = false; switching = false; toast(FL.id === 'f1' ? '1F 接待大廳' : 'B1 建材展示・數位沙盤'); }, 250);
+  }, 420);
+}
+stairBtn.addEventListener('click', () => goFloor(FL.stair.to));
+$('floorbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.f !== FL.id) goFloor(b.dataset.f, b.dataset.f === 'f1' ? START : B1_ARRIVE); });
+setFloor(FLOORS[START.floor] ? START.floor : 'b1');
+if (FL.id !== START.floor) { avatar.position.set(3.4, 0, 6.3); cam.yaw = cam.yawT = Math.PI; }
 
 /* ================= 介面 ================= */
-let toastT = 0, zoneT = 0; const callSub = $('callsub');
+
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
 $('enter').addEventListener('click', () => { $('intro').classList.add('gone'); frozen = false; setTimeout(() => { $('intro').hidden = true; }, 700); toast('走到展示牆前，按「呼叫銷售人員」'); });
 
@@ -756,7 +824,7 @@ function animatePerson(p, speed, dt, wave) {
 }
 function updateSand(dt, t) {
   for (const b of BTN) { const on = b.m === 'all' ? TOPICS.every(t => SAND.on.has(t)) : SAND.on.has(b.m); b.press = Math.max(0, b.press - dt * 5); b.cap.position.z = 0.012 - b.press * 0.008; b.cap.material.emissiveIntensity += ((on ? 0.9 : 0) - b.cap.material.emissiveIntensity) * Math.min(1, dt * 8); b.ring.material.color.copy(b.base).multiplyScalar(on ? 1 : 0.35 + Math.sin(t * 2 + b.g.position.x * 9) * 0.05); }
-  const nearTable = Math.hypot(avatar.position.x - TABLE.x, avatar.position.z - TABLE.z) < 3.3;
+  const nearTable = FL.id === 'b1' && Math.hypot(avatar.position.x - TABLE.x, avatar.position.z - TABLE.z) < 3.3;
   sinfo.hidden = !(cam.mode === 'sand' || (SAND.on.size && nearTable && !cur));
   if (!SAND.ready) return;
   for (const l of SAND.landmarks) { l.lit += (l.target - l.lit) * Math.min(1, dt * 3); for (const m of l.mats) m.emissiveIntensity = l.lit * (m.map ? 0.25 : 0.75); }
@@ -814,6 +882,15 @@ function step() {
     if (speed > 0.05) avatar.rotation.y = Math.atan2(mvx, mvz);
   }
   blockedT = (mx || mz) && speed < 0.05 ? blockedT + dt : 0;
+  // 樓梯：站到樓梯口（或推著往樓梯走、或點了樓梯）就換樓層
+  if (!frozen && cam.mode === 'walk' && !switching) {
+    const sz = FL.stair, ax = avatar.position.x, az = avatar.position.z;
+    const inZone = ax > sz.zone[0] && ax < sz.zone[1] && az > sz.zone[2] && az < sz.zone[3];
+    stairBtn.hidden = !inZone;
+    const inCore = sz.core && ax > sz.core[0] && ax < sz.core[1] && az > sz.core[2] && az < sz.core[3];
+    if (inZone && (inCore || blockedT > 0.35 || (stairPending && !path))) goFloor(sz.to);
+    if (stairPending && !path && !inZone) stairPending = false;
+  }
   if (path && blockedT > 0.5) { path = null; marker.visible = false; blockedT = 0; }
   // 點地板自動走時，視角慢慢轉向行進方向
   if (follow && speed > 0.3) cam.yawT = angLerp(cam.yawT, Math.atan2(mx, mz), Math.min(1, dt * 1.6));
@@ -821,7 +898,7 @@ function step() {
   cam.yaw = angLerp(cam.yaw, cam.yawT, Math.min(1, dt * 12)); cam.pitch += (cam.pitchT - cam.pitch) * Math.min(1, dt * 12);
   if (Math.abs(fovZoomT - fovZoom) > 0.0005) { fovZoom += (fovZoomT - fovZoom) * Math.min(1, dt * 8); resize(); }
   if (cur && Math.hypot(guide.position.x - avatar.position.x, guide.position.z - avatar.position.z) > 3.0) dismiss();
-  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + SPOTS[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; }
+  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + FL.spots[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; }
   if (guide.visible) {
     const ud = guide.userData, B = ud.base;
     if (cur) { ud.appear = Math.min(1, (ud.appear || 0) + dt * 2.2); const a = ud.appear, s = reduce ? 1 : 1 + Math.sin(a * Math.PI) * 0.18 * (1 - a); guide.scale.setScalar(Math.max(0.001, a * s * B)); }
@@ -845,9 +922,10 @@ function step() {
   } else {
     // 第一人稱：鏡頭就在訪客眼睛的位置（走路時微微起伏）
     bob += speed * dt * 8; const by = reduce ? 0 : Math.sin(bob) * 0.006 * Math.min(1, speed);
-    camera.position.set(avatar.position.x, EYE + by, avatar.position.z);
+    const o = FL.group.position, ex = avatar.position.x + o.x, ey = o.y + EYE + by, ez = avatar.position.z + o.z;
+    camera.position.set(ex, ey, ez);
     const cp = Math.cos(cam.pitch);
-    camera.lookAt(avatar.position.x + Math.sin(cam.yaw) * cp, EYE + by + Math.sin(cam.pitch), avatar.position.z + Math.cos(cam.yaw) * cp);
+    camera.lookAt(ex + Math.sin(cam.yaw) * cp, ey + Math.sin(cam.pitch), ez + Math.cos(cam.yaw) * cp);
   }
   const me = $('mine'); if (me) me.setAttribute('transform', `translate(${avatar.position.x.toFixed(2)} ${avatar.position.z.toFixed(2)}) rotate(${(-cam.yaw * 180 / Math.PI).toFixed(1)})`);
   renderer.render(scene, camera);
@@ -856,5 +934,5 @@ camTarget.set(START.x, EYE, START.z); let bob = 0;
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;
 document.body.classList.add('ready');
 requestAnimationFrame(step);
-window.__showroom = { avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
+window.__showroom = { cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
 })();
