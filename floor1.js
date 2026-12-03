@@ -21,7 +21,10 @@ window.buildFloor1 = function (ctx, G) {
   const beigeMat = new T.MeshStandardMaterial({ map: beige, roughness: .8 });
   const marbleT = tex('marble', 1, 1); marbleT.wrapS = marbleT.wrapT = T.MirroredRepeatWrapping;
   const marbleMat = new T.MeshStandardMaterial({ map: marbleT, roughness: .35 });
-  const walnut = std(0x5a3a24, .6), boucle = new T.MeshStandardMaterial({ roughness: 1, map: ctex(128, 128, (g, w, h) => { g.fillStyle = '#ece8e1'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1600; i++) { g.fillStyle = Math.random() < .5 ? '#f8f6f2' : '#d6d1c8'; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 1.6, 0, 7); g.fill(); } }) });
+  const walnut = std(0x5a3a24, .6);
+  const bt = ctex(256, 256, (g, w, h) => { g.fillStyle = '#ebe7e0'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.55)' : 'rgba(170,160,145,.22)'; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, .6 + Math.random() * .9, 0, 7); g.fill(); } });
+  bt.wrapS = bt.wrapT = T.RepeatWrapping; bt.repeat.set(3, 3);
+  const boucle = new T.MeshStandardMaterial({ roughness: 1, color: 0xf4f1ec, map: bt });
   const warm = new T.MeshBasicMaterial({ color: 0xffdcaa, toneMapped: false });
 
   /* ---------- 地板（樓梯開口不鋪） ---------- */
@@ -89,10 +92,11 @@ window.buildFloor1 = function (ctx, G) {
   /* ---------- 家具 ---------- */
   function chair(x, z, ry) {
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.add(g);
-    const seat = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.09, 24), boucle); seat.scale.z = 0.9; seat.position.y = 0.46; g.add(seat);
-    const back = new T.Mesh(new T.TorusGeometry(0.24, 0.055, 10, 24, Math.PI * 1.15), boucle); back.rotation.set(Math.PI / 2, 0, Math.PI * 0.92); back.position.set(0, 0.72, -0.02); back.scale.set(1, 1, 2.2); g.add(back);
-    const band = new T.Mesh(new T.TorusGeometry(0.25, 0.018, 6, 24, Math.PI * 1.1), walnut); band.rotation.set(Math.PI / 2, 0, Math.PI * 0.93); band.position.set(0, 0.62, -0.02); g.add(band);
-    [[-.17, -.15], [.17, -.15], [-.17, .15], [.17, .15]].forEach(([lx, lz]) => { const l = new T.Mesh(new T.CylinderGeometry(0.018, 0.015, 0.46, 8), walnut); l.position.set(lx, 0.23, lz); l.rotation.set(lz * 0.5, 0, -lx * 0.5); g.add(l); });
+    const seat = new T.Mesh(new T.CylinderGeometry(0.235, 0.225, 0.1, 32), boucle); seat.scale.z = 0.92; seat.position.y = 0.47; g.add(seat);
+    // 弧形靠背（布面）＋胡桃木框
+    const back = new T.Mesh(new T.TorusGeometry(0.21, 0.045, 12, 32, Math.PI * 1.1), boucle); back.rotation.set(Math.PI / 2, 0, Math.PI * 0.95); back.scale.set(1, 1, 1.9); back.position.set(0, 0.74, -0.01); g.add(back);
+    const band = new T.Mesh(new T.TorusGeometry(0.235, 0.014, 8, 32, Math.PI * 1.05), walnut); band.rotation.set(Math.PI / 2, 0, Math.PI * 0.975); band.position.set(0, 0.61, -0.01); g.add(band);
+    [[-.15, -.13], [.15, -.13], [-.15, .14], [.15, .14]].forEach(([lx, lz]) => { const l = new T.Mesh(new T.CylinderGeometry(0.016, 0.013, 0.44, 8), walnut); l.position.set(lx * 1.08, 0.21, lz * 1.08); l.rotation.set(lz * 0.35, 0, -lx * 0.35); g.add(l); });
     shade(g); return g;
   }
   function stool(x, z) {
@@ -152,11 +156,17 @@ window.buildFloor1 = function (ctx, G) {
   // 歡樂聖誕立牌
   { const g = new T.Group(); g.position.set(7.25, 0, 8.85); g.rotation.y = -0.45; G.add(g);
     addBox(0.62, 1.95, 0.03, 0x14201a, 0, 0.98, -0.02, g); plane(0.6, 1.92, basic(tex('xmas_sign')), 0, 0.98, 0.0, 0, g); addBox(0.5, 0.03, 0.3, 0x222222, 0, 0.015, 0, g); shade(g); }
-  // 內側區：圓形玻璃桌
-  { const top = new T.Mesh(new T.CylinderGeometry(0.45, 0.45, 0.02, 40), new T.MeshStandardMaterial({ color: 0xcfe7ef, transparent: true, opacity: .35, roughness: .05 })); top.position.set(6.6, 0.74, 6.7); G.add(top);
-    [0, Math.PI / 2].forEach(r => { const l = addBox(0.6, 0.02, 0.02, std(0xdadada, .2, .9), 6.6, 0.37, 6.7, G); l.rotation.set(0, r, 0.9); const l2 = addBox(0.6, 0.02, 0.02, std(0xdadada, .2, .9), 6.6, 0.37, 6.7, G); l2.rotation.set(0, r, -0.9); });
-    const mon = addBox(0.5, 0.32, 0.03, 0x15181c, 6.45, 0.98, 6.45, G); mon.rotation.y = 0.6; addBox(0.4, 0.02, 0.14, 0x222222, 6.6, 0.76, 6.75, G);
-    chair(6.6, 7.35, Math.PI); chair(7.25, 6.6, -Math.PI / 2); }
+  // 內側區：圓形玻璃桌（柱子右後方）＋ 2 張椅子 ＋ 電腦
+  { const cx = 6.68, cz = 6.85;
+    const top = new T.Mesh(new T.CylinderGeometry(0.45, 0.45, 0.015, 48), new T.MeshStandardMaterial({ color: 0xd6ecf2, transparent: true, opacity: .3, roughness: .03, metalness: .1, depthWrite: false })); top.position.set(cx, 0.74, cz); G.add(top);
+    const chrome = std(0xd4d4d4, .15, .95);
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, fx = Math.cos(a) * 0.3, fz = Math.sin(a) * 0.3; const len = Math.hypot(0.6, 0.73);
+      const l = new T.Mesh(new T.CylinderGeometry(0.011, 0.011, len, 8), chrome); l.position.set(cx, 0.365, cz); l.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(-fx * 2, 0.73, -fz * 2).normalize()); G.add(l); }
+    // 電腦螢幕（有底座）＋鍵盤，面向南側座位
+    addBox(0.48, 0.29, 0.025, 0x16191d, cx, 1.04, cz - 0.18, G); addBox(0.44, 0.25, 0.005, 0x2a4a68, cx, 1.04, cz - 0.166, G);
+    addBox(0.04, 0.16, 0.03, 0x2a2a2a, cx, 0.82, cz - 0.2, G); addBox(0.2, 0.01, 0.14, 0x2a2a2a, cx, 0.752, cz - 0.2, G);
+    addBox(0.4, 0.015, 0.13, 0x202020, cx, 0.755, cz + 0.12, G);
+    chair(cx - 0.62, cz + 0.05, Math.PI / 2); chair(cx + 0.62, cz + 0.05, -Math.PI / 2); }
   // 飲料冰櫃（照片）
   { shade(addBox(0.8, 0.95, 0.55, 0x2a2a2a, 5.4, 0.475, 5.88, G)); plane(0.74, 0.5, basic(tex('fridge')), 5.4, 0.62, 6.156); addBox(0.82, 0.04, 0.57, 0xeeeeee, 5.4, 0.97, 5.88, G); }
   // 大理石吧檯＋門鎖樣品＋飲水機
@@ -170,12 +180,12 @@ window.buildFloor1 = function (ctx, G) {
   // 球形吊燈（吧檯上方）
   [[5.4, 3.6, 2.05], [5.6, 3.78, 2.2], [5.3, 3.85, 2.3]].forEach(([x, z, y]) => { const s = new T.Mesh(new T.SphereGeometry(0.11, 20, 14), new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3dd, emissiveIntensity: .9 })); s.position.set(x, y, z); G.add(s); addBox(0.005, H - y, 0.005, 0x111111, x, (H + y) / 2, z, G); });
   // 原木洽談桌 ×2（壓克力桌腳）＋電視
-  const oak = new T.MeshStandardMaterial({ roughness: .6, map: ctex(512, 256, (g, w, h) => { g.fillStyle = '#d8b47e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 140; i++) { g.strokeStyle = `rgba(${150 + Math.random() * 40},${105 + Math.random() * 30},${60 + Math.random() * 20},.35)`; g.lineWidth = .6 + Math.random() * 2; g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 5, w * .6, y - 5, w, y + 2); g.stroke(); } }) });
+  const oak = new T.MeshStandardMaterial({ roughness: .6, map: ctex(512, 256, (g, w, h) => { g.fillStyle = '#ddbd8c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 110; i++) { g.strokeStyle = `rgba(${165 + Math.random() * 30},${125 + Math.random() * 25},${80 + Math.random() * 20},.16)`; g.lineWidth = .6 + Math.random() * 2; g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 5, w * .6, y - 5, w, y + 2); g.stroke(); } }) });
   const acr = new T.MeshStandardMaterial({ color: 0xe8f2f5, transparent: true, opacity: .25, roughness: .05 });
-  [[6.0, 6.95], [3.6, 4.25]].forEach(([zc, zEnd], k) => {
-    shade(addBox(1.1, 0.05, 1.3, oak, 7.85, 0.75, zc, G));
-    [-0.5, 0.5].forEach(dz => addBox(1.0, 0.72, 0.02, acr, 7.85, 0.36, zc + dz, G));
-    chair(6.95, zc - 0.35, Math.PI / 2); chair(6.95, zc + 0.35, Math.PI / 2); chair(7.85, zc + 0.95, Math.PI); stool(6.45, zc - 0.2);
+  [[5.25, true], [3.35, false]].forEach(([zc, endChair], k) => {
+    shade(addBox(1.1, 0.05, 1.25, oak, 7.85, 0.75, zc, G));
+    [-0.5, 0.5].forEach(dz => addBox(0.9, 0.72, 0.02, acr, 7.85, 0.36, zc + dz, G));
+    chair(6.95, zc - 0.33, Math.PI / 2); chair(6.95, zc + 0.33, Math.PI / 2); if (endChair) chair(7.85, zc + 0.95, Math.PI); stool(6.42, zc - 0.05);
     tv(9.0, zc, -Math.PI / 2, 1.2);
     // 白色雙翼吊燈
     const lg = new T.Group(); lg.position.set(7.85, 2.15, zc); G.add(lg);
@@ -184,8 +194,8 @@ window.buildFloor1 = function (ctx, G) {
     [-0.4, 0.4].forEach(dz => addBox(0.004, H - 2.15, 0.004, 0x111111, 7.85, (H + 2.15) / 2, zc + dz, G));
   });
   // 木格柵＋白色隔屏
-  { for (let i = 0; i < 5; i++) shade(addBox(0.05, 1.85, 0.05, std(0xd8c4a4, .6), 6.72 + i * 0.12, 0.925, 4.65, G));
-    shade(addBox(1.25, 1.85, 0.06, std(0xf4f2ee, .7), 7.92, 0.925, 4.65, G)); addBox(1.3, 0.05, 0.08, std(0xd8c4a4, .6), 7.92, 1.86, 4.65, G); }
+  { for (let i = 0; i < 5; i++) shade(addBox(0.05, 1.85, 0.05, std(0xd8c4a4, .6), 6.72 + i * 0.12, 0.925, 4.3, G));
+    shade(addBox(1.25, 1.85, 0.06, std(0xf4f2ee, .7), 7.92, 0.925, 4.3, G)); addBox(1.3, 0.05, 0.08, std(0xd8c4a4, .6), 7.92, 1.86, 4.3, G); }
   // 購屋立牌（照片）
   { const g = new T.Group(); g.position.set(5.08, 0, 2.55); g.rotation.y = Math.PI / 2 - 0.25; G.add(g);
     const p = plane(0.62, 1.75, basic(tex('buy_sign')), 0, 0.95, 0, 0, g); p.rotation.x = -0.06;
@@ -232,12 +242,12 @@ window.buildFloor1 = function (ctx, G) {
     [5.4, 6.0, 7.25, 8.05],            // 柱
     [7.85, 8.85, 8.8, 9.8],            // 聖誕樹
     [6.95, 7.55, 8.65, 9.05],          // 活動立牌
-    [6.05, 7.5, 6.2, 7.6],             // 圓形玻璃桌
+    [5.8, 7.58, 6.45, 7.3],            // 圓形玻璃桌＋椅
     [5.0, 5.82, 5.58, 6.2],            // 冰櫃
     [4.95, 5.95, 2.85, 5.62],          // 吧檯、小冰箱、垃圾桶
-    [6.2, 8.9, 5.1, 7.15],             // 洽談桌 1
-    [6.6, 8.6, 4.55, 4.75],            // 隔屏
-    [6.2, 8.9, 2.95, 4.75],            // 洽談桌 2
+    [6.2, 8.9, 4.6, 6.45],             // 洽談桌 1
+    [6.6, 8.6, 4.2, 4.4],              // 隔屏
+    [6.2, 8.9, 2.7, 4.05],             // 洽談桌 2
     [4.85, 5.3, 2.2, 2.9],             // 購屋立牌
     [5.8, 9, 0, 1.25],                 // 樓梯（橫段）
     [5.95, 7.8, 1.2, 1.65],            // 娃娃屋櫃
@@ -246,8 +256,8 @@ window.buildFloor1 = function (ctx, G) {
   out.mini = `<path d="M0 7.6 H4.8 V0 H9 V11 H0 Z" fill="#efe9de" stroke="#3a352d" stroke-width=".14"/>` +
     `<line x1="0" y1="11" x2="7.3" y2="11" stroke="#7fb6cf" stroke-width=".25"/><rect x="7.3" y="10.85" width="1.3" height=".3" fill="#b0904f"/>` +
     `<rect x="0.8" y="9" width="4" height="1" fill="#3a3532"/><circle cx="8.35" cy="9.3" r=".45" fill="#2f6b3a"/><rect x="5.4" y="7.25" width=".6" height=".8" fill="#d2b48c"/>` +
-    `<circle cx="6.6" cy="6.7" r=".45" fill="#cfe7ef"/><rect x="5" y="3.4" width=".9" height="2.2" fill="#ddd"/>` +
-    `<rect x="7.3" y="5.35" width="1.1" height="1.3" fill="#d8b47e"/><rect x="7.3" y="2.95" width="1.1" height="1.3" fill="#d8b47e"/>` +
+    `<circle cx="6.68" cy="6.85" r=".45" fill="#cfe7ef"/><rect x="5" y="3.4" width=".9" height="2.2" fill="#ddd"/>` +
+    `<rect x="7.3" y="4.62" width="1.1" height="1.25" fill="#d8b47e"/><rect x="7.3" y="2.72" width="1.1" height="1.25" fill="#d8b47e"/><rect x="6.65" y="4.25" width="1.9" height=".1" fill="#bbb"/>` +
     `<path d="M5.8 .05 H8.95 V2.5 H7.85 V1.2 H5.8 Z" fill="#cfcac2"/><path d="M5.95 1.25 H7.8 V2.5" fill="none" stroke="#c9b28e" stroke-width=".3"/>`;
   return out;
 };
