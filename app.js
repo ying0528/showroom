@@ -503,8 +503,8 @@ const marker = new T.Mesh(new T.RingGeometry(0.1, 0.15, 32), new T.MeshBasicMate
 marker.rotation.x = -Math.PI / 2; marker.position.y = 0.02; marker.visible = false; scene.add(marker);
 
 /* ================= 鏡頭與操作 ================= */
-const EYE = 1.6, FOV = { min: 42, max: 78 }; let fovZoom = 1;
-const cam = { yaw: START.yaw, pitch: -0.1, dist: 0, goalYaw: null, mode: 'walk', oYaw: -0.6, oPitch: 0.9, oDist: 17 };
+const EYE = 1.6, FOV = { min: 40, max: 80 }; let fovZoom = 1, fovZoomT = 1; const vel = { x: 0, y: 0 }; let blockedT = 0;
+const cam = { yaw: START.yaw, yawT: START.yaw, pitch: -0.1, pitchT: -0.1, dist: 0, goalYaw: null, mode: 'walk', oYaw: -0.6, oPitch: 0.9, oDist: 17 };
 const sandCam = { pos: new T.Vector3(), tgt: new T.Vector3(), fly: null };
 const camTarget = new T.Vector3();
 const keys = {}; let path = null, joy = null, frozen = true;
@@ -530,7 +530,7 @@ canvas.addEventListener('pointermove', e => {
       cam.goalYaw = null;
       if (cam.mode === 'over') { cam.oYaw -= dx * 0.007; cam.oPitch = clamp(cam.oPitch - dy * 0.005, 0.05, 1.4); }
       else if (cam.mode === 'sand') orbitSand(-dx * 0.006, -dy * 0.005, 1);
-      else { cam.yaw += dx * 0.0045; cam.pitch = clamp(cam.pitch + dy * 0.0035, -0.75, 0.5); }
+      else { cam.yawT += dx * 0.0042; cam.pitchT = clamp(cam.pitchT + dy * 0.0032, -0.75, 0.5); }
     }
   } else if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -547,7 +547,7 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(1 + Math.sign(e
 function zoom(f) {
   if (cam.mode === 'over') cam.oDist = clamp(cam.oDist * f, 6, 30);
   else if (cam.mode === 'sand') orbitSand(0, 0, f);
-  else { fovZoom = clamp(fovZoom * f, 0.65, 1.2); resize(); }
+  else fovZoomT = clamp(fovZoomT * (f > 1 ? 1.06 : f < 1 ? 1 / 1.06 : 1), 0.62, 1.22);
 }
 function clampRoom(v) { v.x = clamp(v.x, 0.15, ROOM.w - 0.15); v.z = clamp(v.z, 0.15, ROOM.d - 0.15); v.y = clamp(v.y, 0.3, ROOM.h - 0.15); if (v.x > STAIR.x0 - 0.15 && v.z < STAIR.z1 + 0.1) v.x = STAIR.x0 - 0.15; return v; }
 function orbitSand(dTheta, dPhi, f) {
@@ -654,7 +654,7 @@ function callSales() {
   const [gx, gz] = placeGuide();
   guide.position.set(gx, 0, gz); guide.visible = true; guide.userData.appear = 0; guide.userData.leave = 0;
   guide.rotation.y = Math.atan2(avatar.position.x - gx, avatar.position.z - gz);
-  cam.goalYaw = Math.atan2(gx - avatar.position.x, gz - avatar.position.z) + 0.2; cam.pitch = Math.max(cam.pitch, -0.12);
+  cam.goalYaw = Math.atan2(gx - avatar.position.x, gz - avatar.position.z) + 0.2; cam.pitchT = Math.max(cam.pitchT, -0.12);
   sparkle.position.x = gx; sparkle.position.z = gz; sparkle.userData.t = 0;
   dTitle.textContent = cur.title;
   dAct.hidden = !cur.action; dAct.textContent = cur.action === 'sandtable' ? '近看沙盤' : cur.action === 'window' ? '開窗聽聽看' : '';
@@ -779,32 +779,47 @@ function camOk(x, z) {
 function step() {
   requestAnimationFrame(step);
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
-  let mx = 0, mz = 0;
+  let mx = 0, mz = 0, follow = false;
   if (!frozen && cam.mode !== 'sand') {
+    // 方向鍵／WASD 只負責走路（上下前後、左右橫移），視角不動；Q／E 轉頭
     const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-    const r = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
-    if (keys.arrowleft || keys.q) { cam.yaw += dt * 1.8; cam.goalYaw = null; }
-    if (keys.arrowright || keys.e) { cam.yaw -= dt * 1.8; cam.goalYaw = null; }
+    const r = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+    if (keys.q) { cam.yawT += dt * 1.6; cam.goalYaw = null; }
+    if (keys.e) { cam.yawT -= dt * 1.6; cam.goalYaw = null; }
     let fi = f, ri = r; if (joy) { fi = -joy.y; ri = joy.x; }
     if (fi || ri) {
-      path = null; marker.visible = false;
+      path = null; marker.visible = false; cam.goalYaw = null;
       const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
       mx = sy * fi - cy * ri; mz = cy * fi + sy * ri; const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
     } else if (path && path.length) {
       const [tx, tz] = path[0], dx = tx - avatar.position.x, dz = tz - avatar.position.z, L = Math.hypot(dx, dz);
-      if (L < 0.07) { path.shift(); if (!path.length) { path = null; marker.visible = false; } }
-      else { mx = dx / L; mz = dz / L; if (L < 0.3) { mx *= L / 0.3 + 0.2; mz *= L / 0.3 + 0.2; } }
+      if (L < 0.08) { path.shift(); if (!path.length) { path = null; marker.visible = false; } }
+      else { mx = dx / L; mz = dz / L; follow = true; if (L < 0.35 && path.length === 1) { mx *= L / 0.35 + 0.15; mz *= L / 0.35 + 0.15; } }
     }
   } else if (cam.mode === 'sand') {
     const rot = (keys.arrowleft || keys.a || keys.q ? 1 : 0) - (keys.arrowright || keys.d || keys.e ? 1 : 0), zf = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
     if (rot || zf) orbitSand(rot * dt * 1.2, 0, 1 + zf * dt * 1.2);
   }
-  const SPEED = 1.6; let speed = 0;
-  if (mx || mz) {
-    const moved = tryMove(mx * SPEED * dt, mz * SPEED * dt);
-    if (moved) { speed = Math.hypot(mx, mz); avatar.rotation.y = angLerp(avatar.rotation.y, Math.atan2(mx, mz), Math.min(1, dt * 12)); }
-    else if (path) { path = null; marker.visible = false; }
+  // 平滑加減速
+  const SPEED = 1.5, acc = (mx || mz) ? 7 : 10;
+  vel.x += (mx * SPEED - vel.x) * Math.min(1, dt * acc); vel.y += (mz * SPEED - vel.y) * Math.min(1, dt * acc);
+  if (Math.abs(vel.x) < 0.002 && Math.abs(vel.y) < 0.002 && !mx && !mz) { vel.x = 0; vel.y = 0; }
+  let speed = 0;
+  if (vel.x || vel.y) {
+    const x0 = avatar.position.x, z0 = avatar.position.z;
+    tryMove(vel.x * dt, vel.y * dt);
+    const mvx = (avatar.position.x - x0) / dt, mvz = (avatar.position.z - z0) / dt;
+    if (Math.abs(mvx) < Math.abs(vel.x) * 0.2) vel.x = mvx; if (Math.abs(mvz) < Math.abs(vel.y) * 0.2) vel.y = mvz;
+    speed = Math.hypot(mvx, mvz) / SPEED;
+    if (speed > 0.05) avatar.rotation.y = Math.atan2(mvx, mvz);
   }
+  blockedT = (mx || mz) && speed < 0.05 ? blockedT + dt : 0;
+  if (path && blockedT > 0.5) { path = null; marker.visible = false; blockedT = 0; }
+  // 點地板自動走時，視角慢慢轉向行進方向
+  if (follow && speed > 0.3) cam.yawT = angLerp(cam.yawT, Math.atan2(mx, mz), Math.min(1, dt * 1.6));
+  if (cam.goalYaw !== null) { cam.yawT = angLerp(cam.yawT, cam.goalYaw, Math.min(1, dt * 3)); if (Math.abs(angLerp(cam.yawT, cam.goalYaw, 1) - cam.yawT) < 0.01) cam.goalYaw = null; }
+  cam.yaw = angLerp(cam.yaw, cam.yawT, Math.min(1, dt * 12)); cam.pitch += (cam.pitchT - cam.pitch) * Math.min(1, dt * 12);
+  if (Math.abs(fovZoomT - fovZoom) > 0.0005) { fovZoom += (fovZoomT - fovZoom) * Math.min(1, dt * 8); resize(); }
   if (cur && Math.hypot(guide.position.x - avatar.position.x, guide.position.z - avatar.position.z) > 3.0) dismiss();
   zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + SPOTS[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; }
   if (guide.visible) {
@@ -828,10 +843,8 @@ function step() {
     if (f) { f.t = Math.min(1, f.t + dt / f.dur); const e = f.t < .5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2; sandCam.pos.lerpVectors(f.p0, f.p1, e); sandCam.tgt.lerpVectors(f.t0, f.t1, e); if (f.t >= 1) sandCam.fly = null; }
     camera.position.copy(sandCam.pos); camera.lookAt(sandCam.tgt);
   } else {
-    if (cam.goalYaw !== null) { cam.yaw = angLerp(cam.yaw, cam.goalYaw, Math.min(1, dt * 2.5)); if (Math.abs(angLerp(cam.yaw, cam.goalYaw, 1) - cam.yaw) < 0.01) cam.goalYaw = null; }
-    else if (speed > 0.1 && !joy && !(keys.a || keys.d) && path) cam.yaw = angLerp(cam.yaw, avatar.rotation.y, dt * 2.5);
     // 第一人稱：鏡頭就在訪客眼睛的位置（走路時微微起伏）
-    bob += speed * dt * 9; const by = reduce ? 0 : Math.sin(bob) * 0.012 * Math.min(1, speed);
+    bob += speed * dt * 8; const by = reduce ? 0 : Math.sin(bob) * 0.006 * Math.min(1, speed);
     camera.position.set(avatar.position.x, EYE + by, avatar.position.z);
     const cp = Math.cos(cam.pitch);
     camera.lookAt(avatar.position.x + Math.sin(cam.yaw) * cp, EYE + by + Math.sin(cam.pitch), avatar.position.z + Math.cos(cam.yaw) * cp);

@@ -159,8 +159,8 @@ body.talking #callbtn{display:none}
     <h1>萬象の丘</h1>
     <p>歡迎來到線上接待中心。走到想了解的展示牆前，按下「呼叫銷售人員」就會有專人為您介紹；沙盤桌邊的按鈕可以點亮各項生活機能。</p>
     <ul class="mouse-only">
-      <li><b>走動</b>W A S D 或方向鍵，也可以直接點地板</li>
-      <li><b>環顧四周</b>按住滑鼠左鍵拖曳</li>
+      <li><b>走動</b>方向鍵或 W A S D（左右為橫移），也可以直接點地板</li>
+      <li><b>環顧四周</b>按住滑鼠左鍵拖曳（或 Q、E 鍵）</li>
       <li><b>拉近拉遠</b>滑鼠滾輪</li>
     </ul>
     <ul class="touch-only">
@@ -174,9 +174,9 @@ body.talking #callbtn{display:none}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="content.js?v=8"></script>
+<script src="content.js?v=9"></script>
 <script>{const s=window.SHOWROOM;if(s&&s.guideName)document.getElementById('dwho').textContent=s.guideName;
 new MutationObserver(()=>document.body.classList.toggle('talking',!document.getElementById('dlg').hidden)).observe(document.getElementById('dlg'),{attributes:true,attributeFilter:['hidden']});}</script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
