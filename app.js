@@ -52,7 +52,6 @@ const OBST = [
 ];
 const BOUND = [0.05, 5.2, 0.05, 13.25];
 const R = 0.24;
-const AV_SCALE = 0.82;
 
 const wallOf = id => WALLS.find(w => w.id === id);
 const along = (w, s) => { const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], L = Math.hypot(dx, dz); return [w.a[0] + dx * s / L, w.a[1] + dz * s / L, L]; };
@@ -421,13 +420,19 @@ function person(o) {
   parts.lLeg = limb(0.12, 0.78, 0.13, o.pants, -0.085, 0.82, 0); parts.rLeg = limb(0.12, 0.78, 0.13, o.pants, 0.085, 0.82, 0);
   [parts.lLeg, parts.rLeg].forEach(l => { const s = new T.Mesh(new T.BoxGeometry(0.13, 0.07, 0.22), std(o.shoes, .5)); s.position.set(0, -0.78, 0.04); l.add(s); });
   const torso = new T.Mesh(new T.CylinderGeometry(0.19, 0.16, 0.62, 18), std(o.top, .8)); torso.position.y = 1.12; g.add(torso);
-  const sh = new T.Mesh(new T.SphereGeometry(0.19, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), std(o.top, .8)); sh.position.y = 1.42; g.add(sh);
+  const sh = new T.Mesh(new T.SphereGeometry(0.19, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), std(o.top, .8)); sh.position.y = 1.42; if (o.photo) sh.scale.y = 0.32; g.add(sh);
   if (o.shirt) { const s = new T.Mesh(new T.PlaneGeometry(0.1, 0.42), std(o.shirt, .7)); s.position.set(0, 1.2, 0.172); g.add(s); const tie = new T.Mesh(new T.PlaneGeometry(0.04, 0.32), std(o.tie, .5)); tie.position.set(0, 1.2, 0.174); g.add(tie); }
   if (o.badge) { const b = new T.Mesh(new T.PlaneGeometry(0.07, 0.025), std(0xd4b16a, .3, .7)); b.position.set(0.1, 1.33, 0.172); b.rotation.y = 0.35; g.add(b); }
   parts.lArm = limb(0.085, 0.56, 0.095, o.top, -0.245, 1.46, 0); parts.rArm = limb(0.085, 0.56, 0.095, o.top, 0.245, 1.46, 0);
   [parts.lArm, parts.rArm].forEach(a => { const h = new T.Mesh(new T.SphereGeometry(0.05, 10, 8), std(o.skin, .7)); h.position.y = -0.6; a.add(h); });
   const neck = new T.Mesh(new T.CylinderGeometry(0.055, 0.06, 0.1, 10), std(o.skin)); neck.position.y = 1.5; g.add(neck);
   const head = new T.Group(); head.position.y = 1.5; g.add(head); parts.head = head;
+  if (o.photo) {
+    const hs = new T.Sprite(new T.SpriteMaterial({ map: photo(o.photo), transparent: true, toneMapped: false }));
+    hs.center.set(0.5, 0); hs.scale.set(0.25, 0.3, 1); hs.position.y = -0.12; head.add(hs); parts.face = hs;
+    if (o.lapel) { [-1, 1].forEach(sd => { const l = new T.Mesh(new T.PlaneGeometry(0.07, 0.3), std(o.lapel, .7)); l.position.set(sd * 0.05, 1.3, 0.176); l.rotation.z = sd * 0.32; g.add(l); }); }
+    shade(g); g.userData.parts = parts; g.userData.phase = 0; return g;
+  }
   const hr = o.headR || 0.14;
   const face = new T.Mesh(new T.SphereGeometry(hr, 24, 18), std(o.skin, .7)); face.position.y = hr + 0.02; head.add(face);
   const hair = new T.Mesh(new T.SphereGeometry(hr * 1.06, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), std(o.hair, .9)); hair.position.set(0, hr + 0.04, -0.012); hair.rotation.x = -0.25; head.add(hair);
@@ -441,13 +446,13 @@ function sprite(text, bg, w) {
   const t = ctex(w * 2, 128, (g, W, H) => { g.fillStyle = bg; rrect(g, 4, 4, W - 8, H - 8, 56); g.fill(); g.fillStyle = '#fff'; g.font = `900 ${H * 0.5}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 2, W - 30); });
   const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, toneMapped: false })); s.renderOrder = 10; return s;
 }
-const avatar = person({ top: 0x2f3e55, pants: 0xcbb894, shoes: 0x2b2520, skin: 0xf0d3b6, hair: 0x2a1f18 });
-avatar.scale.setScalar(AV_SCALE); avatar.position.set(START.x, 0, START.z); avatar.rotation.y = START.yaw; scene.add(avatar);
-const youTag = sprite('你', '#b0904f', 96); youTag.position.y = 2.0; youTag.scale.set(0.3, 0.3, 1); avatar.add(youTag);
-const guide = person({ top: 0x163f2a, pants: 0x163f2a, shoes: 0x111111, skin: 0xf3d6bb, hair: 0x231a14, shirt: 0xffffff, tie: 0xb0904f, badge: true, headR: 0.17, bun: true });
+// 訪客本身不顯示（第一人稱），只記錄位置與方向
+const avatar = new T.Group(); avatar.position.set(START.x, 0, START.z); avatar.rotation.y = START.yaw; scene.add(avatar);
+const guide = person({ top: 0x1e2330, pants: 0x1e2330, shoes: 0x111111, skin: 0xe9c9ad, shirt: 0xffffff, tie: 0x8d939c, lapel: 0x151922, photo: 'assets/photo/sales_head.png' });
+guide.userData.base = 1.0; guide.scale.setScalar(0.001); guide.visible = false; scene.add(guide);
 guide.userData.base = 0.85; guide.scale.setScalar(0.001); guide.visible = false; scene.add(guide);
 { const tab = new T.Mesh(new T.BoxGeometry(0.2, 0.14, 0.015), std(0x222222, .3)); tab.position.set(0, -0.5, 0.09); tab.rotation.x = -0.9; guide.userData.parts.lArm.add(tab); }
-const guideTag = sprite(CFG.guideName || '解說員', '#25703f', 220); guideTag.position.y = 2.15; guideTag.scale.set(0.66, 0.21, 1); guide.add(guideTag);
+const guideTag = sprite(CFG.guideName || '解說員', '#25703f', 220); guideTag.position.y = 1.98; guideTag.scale.set(0.66, 0.21, 1); guide.add(guideTag);
 const sparkle = new T.Mesh(new T.RingGeometry(0.3, 0.4, 40), new T.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
 sparkle.rotation.x = -Math.PI / 2; sparkle.position.y = 0.02; scene.add(sparkle);
 
@@ -455,8 +460,8 @@ const marker = new T.Mesh(new T.RingGeometry(0.1, 0.15, 32), new T.MeshBasicMate
 marker.rotation.x = -Math.PI / 2; marker.position.y = 0.02; marker.visible = false; scene.add(marker);
 
 /* ================= 鏡頭與操作 ================= */
-const EYE = 1.3; let camDist = 2.4;
-const cam = { yaw: START.yaw, pitch: 0.16, dist: 2.4, goalYaw: null, mode: 'walk', oYaw: -0.6, oPitch: 0.9, oDist: 17 };
+const EYE = 1.6, FOV = { min: 42, max: 78 }; let fovZoom = 1;
+const cam = { yaw: START.yaw, pitch: -0.1, dist: 0, goalYaw: null, mode: 'walk', oYaw: -0.6, oPitch: 0.9, oDist: 17 };
 const sandCam = { pos: new T.Vector3(), tgt: new T.Vector3(), fly: null };
 const camTarget = new T.Vector3();
 const keys = {}; let path = null, joy = null, frozen = true;
@@ -482,7 +487,7 @@ canvas.addEventListener('pointermove', e => {
       cam.goalYaw = null;
       if (cam.mode === 'over') { cam.oYaw -= dx * 0.007; cam.oPitch = clamp(cam.oPitch - dy * 0.005, 0.05, 1.4); }
       else if (cam.mode === 'sand') orbitSand(-dx * 0.006, -dy * 0.005, 1);
-      else { cam.yaw -= dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.003, -0.15, 0.75); }
+      else { cam.yaw += dx * 0.0045; cam.pitch = clamp(cam.pitch + dy * 0.0035, -0.75, 0.5); }
     }
   } else if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -499,7 +504,7 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(1 + Math.sign(e
 function zoom(f) {
   if (cam.mode === 'over') cam.oDist = clamp(cam.oDist * f, 6, 30);
   else if (cam.mode === 'sand') orbitSand(0, 0, f);
-  else cam.dist = clamp(cam.dist * f, 0.3, 3.6);
+  else { fovZoom = clamp(fovZoom * f, 0.65, 1.2); resize(); }
 }
 function clampRoom(v) { v.x = clamp(v.x, 0.15, ROOM.w - 0.15); v.z = clamp(v.z, 0.15, ROOM.d - 0.15); v.y = clamp(v.y, 0.3, ROOM.h - 0.15); if (v.x > STAIR.x0 - 0.15 && v.z < STAIR.z1 + 0.1) v.x = STAIR.x0 - 0.15; return v; }
 function orbitSand(dTheta, dPhi, f) {
@@ -542,7 +547,7 @@ function enterSand() {
   if (cam.mode === 'sand') return;
   cam.mode = 'sand'; path = null; marker.visible = false;
   sandCam.pos.copy(camera.position); sandCam.tgt.set(TABLE.x, TABLE.y, TABLE.z);
-  closeDialog(); sandUI.hidden = false; avatar.visible = true; SAND.pressed = true; document.body.classList.add('sand');
+  closeDialog(); sandUI.hidden = false; SAND.pressed = true; document.body.classList.add('sand');
   setSandMode(SAND.mode || 'all', true);
 }
 function exitSand() { if (cam.mode !== 'sand') return; cam.mode = 'walk'; sandUI.hidden = true; document.body.classList.remove('sand'); sandCam.fly = null; }
@@ -574,7 +579,7 @@ let active = -1, cur = null, lineIdx = 0, typing = null;
 const dlg = $('dlg'), dTitle = $('dtitle'), dText = $('dtext'), dPrev = $('dprev'), dNext = $('dnext'), dAct = $('dact'), dCount = $('dcount');
 function placeGuide() {
   const ax = avatar.position.x, az = avatar.position.z;
-  for (const da of [0.75, -0.75, 0.4, -0.4, 1.2, -1.2, 1.8, -1.8, Math.PI]) for (const r of [1.0, 0.8, 1.3]) {
+  for (const da of [0.3, -0.3, 0.55, -0.55, 0, 0.9, -0.9, 1.4, -1.4]) for (const r of [1.5, 1.2, 1.8, 1.0]) {
     const a = cam.yaw + da, x = ax + Math.sin(a) * r, z = az + Math.cos(a) * r;
     if (free(x, z, 0.2)) return [x, z];
   }
@@ -589,6 +594,7 @@ function callSales() {
   const [gx, gz] = placeGuide();
   guide.position.set(gx, 0, gz); guide.visible = true; guide.userData.appear = 0; guide.userData.leave = 0;
   guide.rotation.y = Math.atan2(avatar.position.x - gx, avatar.position.z - gz);
+  cam.goalYaw = Math.atan2(gx - avatar.position.x, gz - avatar.position.z) + 0.2; cam.pitch = Math.max(cam.pitch, -0.12);
   sparkle.position.x = gx; sparkle.position.z = gz; sparkle.userData.t = 0;
   dTitle.textContent = cur.title;
   dAct.hidden = !cur.action; dAct.textContent = cur.action === 'sandtable' ? '近看沙盤' : cur.action === 'window' ? '開窗聽聽看' : '';
@@ -667,7 +673,7 @@ $('enter').addEventListener('click', () => { $('intro').classList.add('gone'); f
   else if (c.phone) { b.href = 'tel:' + c.phone.replace(/[^0-9+]/g, ''); b.textContent = '預約賞屋 ' + c.phone; b.hidden = false; } }
 $('brandname').textContent = CFG.name || '萬象の丘'; $('brandsub').textContent = CFG.subtitle || '線上接待中心';
 $('minitoggle').addEventListener('click', () => $('mini').classList.toggle('open'));
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 74 : 62; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = clamp((w < h ? 74 : 64) * fovZoom, FOV.min, FOV.max); camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 /* ================= 主迴圈 ================= */
@@ -739,8 +745,7 @@ function step() {
     if (moved) { speed = Math.hypot(mx, mz); avatar.rotation.y = angLerp(avatar.rotation.y, Math.atan2(mx, mz), Math.min(1, dt * 12)); }
     else if (path) { path = null; marker.visible = false; }
   }
-  animatePerson(avatar, speed, dt, false);
-  if (cur && Math.hypot(guide.position.x - avatar.position.x, guide.position.z - avatar.position.z) > 2.6) dismiss();
+  if (cur && Math.hypot(guide.position.x - avatar.position.x, guide.position.z - avatar.position.z) > 3.0) dismiss();
   zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + SPOTS[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; }
   if (guide.visible) {
     const ud = guide.userData, B = ud.base;
@@ -754,7 +759,6 @@ function step() {
   if (marker.visible) marker.material.opacity = 0.6 + Math.sin(t * 6) * 0.3;
   const wu = win.userData; wu.open += (wu.goal - wu.open) * Math.min(1, dt * 5); wu.panes[0].position.x = -0.23 + wu.open * 0.44;
   updateSand(dt, t);
-  youTag.visible = cam.mode !== 'sand';
   if (cam.mode === 'over') {
     camTarget.lerp(tmp.set(ROOM.w / 2, 0.5, ROOM.d / 2), 0.08);
     camera.position.set(camTarget.x + cam.oDist * Math.sin(cam.oPitch) * Math.sin(cam.oYaw), camTarget.y + cam.oDist * Math.cos(cam.oPitch), camTarget.z + cam.oDist * Math.sin(cam.oPitch) * Math.cos(cam.oYaw));
@@ -765,21 +769,17 @@ function step() {
     camera.position.copy(sandCam.pos); camera.lookAt(sandCam.tgt);
   } else {
     if (cam.goalYaw !== null) { cam.yaw = angLerp(cam.yaw, cam.goalYaw, Math.min(1, dt * 2.5)); if (Math.abs(angLerp(cam.yaw, cam.goalYaw, 1) - cam.yaw) < 0.01) cam.goalYaw = null; }
-    else if (speed > 0.1 && !joy && !(keys.a || keys.d) && path) cam.yaw = angLerp(cam.yaw, avatar.rotation.y, dt * 1.2);
-    camTarget.lerp(tmp.set(avatar.position.x, EYE, avatar.position.z), Math.min(1, dt * 8));
-    const hd = cam.dist * Math.cos(cam.pitch), wx = -Math.sin(cam.yaw) * hd, wz = -Math.cos(cam.yaw) * hd, wy = cam.dist * Math.sin(cam.pitch);
-    // 從人物往後退，碰到牆、樓梯或柱子就停在那裡（鏡頭永遠在室內）
-    let k = 0; for (let i = 1; i <= 40; i++) { const t = i / 40; if (!camOk(camTarget.x + wx * t, camTarget.z + wz * t)) break; k = t; }
-    camDist += (k * cam.dist - camDist) * Math.min(1, dt * (k * cam.dist < camDist ? 20 : 4));
-    const kk = cam.dist ? camDist / cam.dist : 0;
-    camera.position.set(camTarget.x + wx * kk, Math.min(ROOM.h - 0.2, camTarget.y + wy * kk), camTarget.z + wz * kk);
-    camera.lookAt(camTarget.x + Math.sin(cam.yaw) * 2, camTarget.y - 0.25, camTarget.z + Math.cos(cam.yaw) * 2);
-    avatar.visible = camDist > 0.55;
+    else if (speed > 0.1 && !joy && !(keys.a || keys.d) && path) cam.yaw = angLerp(cam.yaw, avatar.rotation.y, dt * 2.5);
+    // 第一人稱：鏡頭就在訪客眼睛的位置（走路時微微起伏）
+    bob += speed * dt * 9; const by = reduce ? 0 : Math.sin(bob) * 0.012 * Math.min(1, speed);
+    camera.position.set(avatar.position.x, EYE + by, avatar.position.z);
+    const cp = Math.cos(cam.pitch);
+    camera.lookAt(avatar.position.x + Math.sin(cam.yaw) * cp, EYE + by + Math.sin(cam.pitch), avatar.position.z + Math.cos(cam.yaw) * cp);
   }
-  const me = $('mine'); if (me) me.setAttribute('transform', `translate(${avatar.position.x.toFixed(2)} ${avatar.position.z.toFixed(2)}) rotate(${(-avatar.rotation.y * 180 / Math.PI).toFixed(1)})`);
+  const me = $('mine'); if (me) me.setAttribute('transform', `translate(${avatar.position.x.toFixed(2)} ${avatar.position.z.toFixed(2)}) rotate(${(-cam.yaw * 180 / Math.PI).toFixed(1)})`);
   renderer.render(scene, camera);
 }
-camTarget.set(START.x, EYE, START.z);
+camTarget.set(START.x, EYE, START.z); let bob = 0;
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;
 document.body.classList.add('ready');
 requestAnimationFrame(step);
