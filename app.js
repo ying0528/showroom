@@ -420,17 +420,21 @@ function person(o) {
   parts.lLeg = limb(0.12, 0.78, 0.13, o.pants, -0.085, 0.82, 0); parts.rLeg = limb(0.12, 0.78, 0.13, o.pants, 0.085, 0.82, 0);
   [parts.lLeg, parts.rLeg].forEach(l => { const s = new T.Mesh(new T.BoxGeometry(0.13, 0.07, 0.22), std(o.shoes, .5)); s.position.set(0, -0.78, 0.04); l.add(s); });
   const torso = new T.Mesh(new T.CylinderGeometry(0.19, 0.16, 0.62, 18), std(o.top, .8)); torso.position.y = 1.12; g.add(torso);
-  const sh = new T.Mesh(new T.SphereGeometry(0.19, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), std(o.top, .8)); sh.position.y = 1.42; if (o.photo) sh.scale.y = 0.32; g.add(sh);
+  const sh = new T.Mesh(new T.SphereGeometry(0.19, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), std(o.top, .8)); sh.position.y = 1.42; if (o.cartoon) sh.scale.y = 0.42; g.add(sh);
   if (o.shirt) { const s = new T.Mesh(new T.PlaneGeometry(0.1, 0.42), std(o.shirt, .7)); s.position.set(0, 1.2, 0.172); g.add(s); const tie = new T.Mesh(new T.PlaneGeometry(0.04, 0.32), std(o.tie, .5)); tie.position.set(0, 1.2, 0.174); g.add(tie); }
   if (o.badge) { const b = new T.Mesh(new T.PlaneGeometry(0.07, 0.025), std(0xd4b16a, .3, .7)); b.position.set(0.1, 1.33, 0.172); b.rotation.y = 0.35; g.add(b); }
   parts.lArm = limb(0.085, 0.56, 0.095, o.top, -0.245, 1.46, 0); parts.rArm = limb(0.085, 0.56, 0.095, o.top, 0.245, 1.46, 0);
   [parts.lArm, parts.rArm].forEach(a => { const h = new T.Mesh(new T.SphereGeometry(0.05, 10, 8), std(o.skin, .7)); h.position.y = -0.6; a.add(h); });
   const neck = new T.Mesh(new T.CylinderGeometry(0.055, 0.06, 0.1, 10), std(o.skin)); neck.position.y = 1.5; g.add(neck);
   const head = new T.Group(); head.position.y = 1.5; g.add(head); parts.head = head;
-  if (o.photo) {
-    const hs = new T.Sprite(new T.SpriteMaterial({ map: photo(o.photo), transparent: true, toneMapped: false }));
-    hs.center.set(0.5, 0); hs.scale.set(0.25, 0.3, 1); hs.position.y = -0.12; head.add(hs); parts.face = hs;
-    if (o.lapel) { [-1, 1].forEach(sd => { const l = new T.Mesh(new T.PlaneGeometry(0.07, 0.3), std(o.lapel, .7)); l.position.set(sd * 0.05, 1.3, 0.176); l.rotation.z = sd * 0.32; g.add(l); }); }
+  if (o.cartoon) {
+    cartoonHead(head, o);
+    // 西裝翻領、白襯衫領口
+    [-1, 1].forEach(sd => {
+      const l = new T.Mesh(new T.PlaneGeometry(0.075, 0.32), std(o.lapel, .7)); l.position.set(sd * 0.052, 1.29, 0.176); l.rotation.z = sd * 0.34; g.add(l);
+      const c = new T.Mesh(new T.PlaneGeometry(0.05, 0.05), std(0xffffff, .6)); c.position.set(sd * 0.03, 1.425, 0.172); c.rotation.z = sd * 0.75; g.add(c);
+    });
+    const pocket = new T.Mesh(new T.PlaneGeometry(0.05, 0.012), std(0xffffff, .6)); pocket.position.set(-0.1, 1.3, 0.173); g.add(pocket);
     shade(g); g.userData.parts = parts; g.userData.phase = 0; return g;
   }
   const hr = o.headR || 0.14;
@@ -442,14 +446,55 @@ function person(o) {
   const mouth = new T.Mesh(new T.TorusGeometry(hr * 0.2, hr * 0.035, 6, 12, Math.PI), std(0x9a4b3c, .6)); mouth.position.set(0, hr * 0.72, hr * 0.93); mouth.rotation.z = Math.PI; head.add(mouth);
   shade(g); g.userData.parts = parts; g.userData.phase = 0; return g;
 }
+// 動畫風格的銷售人員頭部（依照片特徵：側分往上梳的黑髮、橢圓臉、平直濃眉、細長眼）
+function cartoonHead(head, o) {
+  const hr = 0.15, skin = std(o.skin, .7), hairM = std(0x1b1512, .75);
+  const face = new T.Group(); face.position.y = hr + 0.03; face.scale.set(0.9, 1.1, 0.95); head.add(face);
+  face.add(new T.Mesh(new T.SphereGeometry(hr, 40, 30), skin));
+  // 臉部五官貼在臉的前半球
+  const tex = ctex(512, 512, (g, w, h) => {
+    g.lineCap = 'round';
+    // 眉毛：平直、濃、尾端略下
+    g.fillStyle = '#1d1612';
+    [-1, 1].forEach(sd => { g.save(); g.translate(256 + sd * 82, 196); g.scale(sd, 1); g.beginPath(); g.moveTo(-46, 4); g.quadraticCurveTo(-5, -12, 44, -4); g.lineTo(46, 8); g.quadraticCurveTo(0, 2, -44, 16); g.closePath(); g.fill(); g.restore(); });
+    // 眼睛：細長單眼皮、黑色眼珠、亮點
+    [-1, 1].forEach(sd => {
+      const ex = 256 + sd * 80, ey = 252;
+      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(ex, ey, 34, 13, 0, 0, 7); g.fill();
+      g.fillStyle = '#2a1d16'; g.beginPath(); g.ellipse(ex + sd * 2, ey + 1, 15, 13, 0, 0, 7); g.fill();
+      g.fillStyle = '#0d0907'; g.beginPath(); g.arc(ex + sd * 2, ey + 1, 7, 0, 7); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex + sd * 2 + 5, ey - 4, 4, 0, 7); g.fill();
+      g.strokeStyle = '#1d1612'; g.lineWidth = 6; g.beginPath(); g.ellipse(ex, ey + 3, 36, 16, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+      g.strokeStyle = 'rgba(120,80,60,.35)'; g.lineWidth = 3; g.beginPath(); g.ellipse(ex, ey - 2, 36, 20, 0, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+    });
+    // 鼻子
+    g.strokeStyle = 'rgba(150,95,70,.55)'; g.lineWidth = 5; g.beginPath(); g.moveTo(248, 300); g.quadraticCurveTo(256, 322, 268, 318); g.stroke();
+    // 嘴巴：微笑、下唇略厚
+    g.fillStyle = '#c97f76'; g.beginPath(); g.moveTo(214, 368); g.quadraticCurveTo(256, 356, 298, 368); g.quadraticCurveTo(256, 392, 214, 368); g.fill();
+    g.strokeStyle = '#9a5249'; g.lineWidth = 4; g.beginPath(); g.moveTo(214, 368); g.quadraticCurveTo(256, 374, 298, 368); g.stroke();
+    // 臉頰
+    g.fillStyle = 'rgba(240,150,140,.18)'; [-1, 1].forEach(sd => { g.beginPath(); g.ellipse(256 + sd * 112, 320, 34, 20, 0, 0, 7); g.fill(); });
+  });
+  const decal = new T.Mesh(new T.SphereGeometry(hr * 1.004, 40, 30, Math.PI / 2 - 0.8, 1.6, Math.PI / 2 - 0.8, 1.6), new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: .7, depthWrite: false }));
+  decal.renderOrder = 2; face.add(decal);
+  // 耳朵
+  [-1, 1].forEach(sd => { const e = new T.Mesh(new T.SphereGeometry(hr * 0.22, 14, 10), skin); e.scale.set(0.45, 1, 0.7); e.position.set(sd * hr * 0.98, -hr * 0.02, -hr * 0.05); face.add(e); });
+  // 頭髮：後腦＋頭頂＋往上梳的瀏海
+  const cap = new T.Mesh(new T.SphereGeometry(hr * 1.07, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), hairM); cap.position.set(0, hr * 0.06, -hr * 0.04); cap.rotation.x = -0.2; face.add(cap);
+  const back = new T.Mesh(new T.SphereGeometry(hr * 1.05, 36, 20, Math.PI, Math.PI, 0, Math.PI * 0.68), hairM); back.position.z = -hr * 0.02; face.add(back);
+  const quiff = new T.Mesh(new T.SphereGeometry(hr, 28, 18), hairM); quiff.scale.set(0.98, 0.46, 0.62); quiff.position.set(hr * 0.06, hr * 0.86, hr * 0.42); quiff.rotation.set(-0.35, 0, -0.16); face.add(quiff);
+  const lock = new T.Mesh(new T.SphereGeometry(hr, 24, 16), hairM); lock.scale.set(0.62, 0.4, 0.55); lock.position.set(hr * 0.42, hr * 0.92, hr * 0.28); lock.rotation.set(-0.25, 0, -0.35); face.add(lock);
+  const part = new T.Mesh(new T.SphereGeometry(hr, 20, 12), hairM); part.scale.set(0.5, 0.32, 0.5); part.position.set(-hr * 0.55, hr * 0.78, hr * 0.32); part.rotation.z = 0.3; face.add(part);
+  [-1, 1].forEach(sd => { const sb = new T.Mesh(new T.BoxGeometry(hr * 0.12, hr * 0.38, hr * 0.22), hairM); sb.position.set(sd * hr * 0.93, hr * 0.2, hr * 0.12); face.add(sb); });
+}
 function sprite(text, bg, w) {
   const t = ctex(w * 2, 128, (g, W, H) => { g.fillStyle = bg; rrect(g, 4, 4, W - 8, H - 8, 56); g.fill(); g.fillStyle = '#fff'; g.font = `900 ${H * 0.5}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 2, W - 30); });
   const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, toneMapped: false })); s.renderOrder = 10; return s;
 }
 // 訪客本身不顯示（第一人稱），只記錄位置與方向
 const avatar = new T.Group(); avatar.position.set(START.x, 0, START.z); avatar.rotation.y = START.yaw; scene.add(avatar);
-const guide = person({ top: 0x1e2330, pants: 0x1e2330, shoes: 0x111111, skin: 0xe9c9ad, shirt: 0xffffff, tie: 0x8d939c, lapel: 0x151922, photo: 'assets/photo/sales_head.png' });
-guide.userData.base = 1.0; guide.scale.setScalar(0.001); guide.visible = false; scene.add(guide);
+const guide = person({ top: 0x22262f, pants: 0x22262f, shoes: 0x111111, skin: 0xf3d8c4, shirt: 0xffffff, tie: 0x8d939c, lapel: 0x171a21, cartoon: true });
+guide.userData.base = 0.95; guide.scale.setScalar(0.001); guide.visible = false; scene.add(guide);
 guide.userData.base = 0.85; guide.scale.setScalar(0.001); guide.visible = false; scene.add(guide);
 { const tab = new T.Mesh(new T.BoxGeometry(0.2, 0.14, 0.015), std(0x222222, .3)); tab.position.set(0, -0.5, 0.09); tab.rotation.x = -0.9; guide.userData.parts.lArm.add(tab); }
 const guideTag = sprite(CFG.guideName || '解說員', '#25703f', 220); guideTag.position.y = 1.98; guideTag.scale.set(0.66, 0.21, 1); guide.add(guideTag);
