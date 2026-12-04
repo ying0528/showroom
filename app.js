@@ -641,23 +641,35 @@ const _v = new T.Vector3(), _ev = v => Math.abs(v) < 1e-10 ? 0 : v;
 function camCss(m) { const e = m.elements; return 'matrix3d(' + [e[0], -e[1], e[2], e[3], e[4], -e[5], e[6], e[7], e[8], -e[9], e[10], e[11], e[12], -e[13], e[14], e[15]].map(_ev).join(',') + ')'; }
 function objCss(m) { const e = m.elements; return 'translate(-50%,-50%)matrix3d(' + [e[0], e[1], e[2], e[3], -e[4], -e[5], -e[6], -e[7], e[8], e[9], e[10], e[11], e[12], e[13], e[14], e[15]].map(_ev).join(',') + ')'; }
 let cssW = 0, cssH = 0;
-function updateCss3d() {
+// 效能：只有走近（7 公尺內）的電視才載入表版，走遠（11 公尺外）或下樓就卸載；
+// 只有最近的那台播放影片，其餘暫停；畫面沒動時不重算位置。
+let mediaT = 0, lastCam = '';
+function setSrc(s, on) { if (on) { if (!s.frame.getAttribute('src')) s.frame.src = 'ek/page/index.html'; } else if (s.frame.getAttribute('src')) { s.frame.removeAttribute('src'); s.frame.src = 'about:blank'; s.frame.removeAttribute('src'); s.css = ''; } }
+function setPlay(s, play) { try { const d = s.frame.contentDocument; if (!d) return; d.querySelectorAll('video').forEach(v => { if (play) { if (v.paused && (v.autoplay || v.loop) && v.dataset.ekPaused) { delete v.dataset.ekPaused; v.play().catch(() => {}); } } else if (!v.paused) { v.dataset.ekPaused = 1; v.pause(); } }); } catch (e) {} }
+function updateCss3d(dt) {
   const on = FL.id === 'f1' && SCR.length > 0;
-  if (cssRoot.hidden === on) cssRoot.hidden = !on;
+  if (cssRoot.hidden === on) { cssRoot.hidden = !on; if (!on) SCR.forEach(s => setSrc(s, false)); }
   if (!on) return;
+  const key = camera.matrixWorld.elements.join(',') + innerWidth + 'x' + innerHeight;
+  mediaT -= dt || 0;
+  if (key === lastCam && mediaT > 0) return;
+  lastCam = key;
   const w = innerWidth, h = innerHeight; if (w !== cssW || h !== cssH) { cssW = w; cssH = h; cssRoot.style.width = cssCam.style.width = w + 'px'; cssRoot.style.height = cssCam.style.height = h + 'px'; }
   camera.updateMatrixWorld();
   const fov = camera.projectionMatrix.elements[5] * h / 2;
   cssRoot.style.perspective = fov + 'px';
   cssCam.style.transform = 'translateZ(' + fov + 'px)' + camCss(camera.matrixWorldInverse) + 'translate(' + w / 2 + 'px,' + h / 2 + 'px)';
+  let near = null, nd = 1e9;
   for (const s of SCR) {
     s.mesh.updateWorldMatrix(true, false);
     _v.setFromMatrixPosition(s.mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
-    const show = _v.z < -0.08 && _v.length() < 14 && (!ek.cur || ek.cur === s);
-    if (show && !s.frame.getAttribute('src')) s.frame.src = 'ek/page/index.html';
-    s.el.style.display = show ? '' : 'none';
-    if (show) s.el.style.transform = objCss(s.mw.multiplyMatrices(s.mesh.matrixWorld, s.sm));
+    const d = Math.hypot(_v.x, _v.y, _v.z), front = _v.z < -0.08;
+    if (d < 7 && front) setSrc(s, true); else if (d > 11) setSrc(s, false);
+    const show = front && d < 11 && (!ek.cur || ek.cur === s) && !!s.frame.getAttribute('src');
+    if (s.shown !== show) { s.el.style.display = show ? '' : 'none'; s.shown = show; }
+    if (show) { const c = objCss(s.mw.multiplyMatrices(s.mesh.matrixWorld, s.sm)); if (c !== s.css) { s.el.style.transform = c; s.css = c; } if (d < nd) { nd = d; near = s; } }
   }
+  if (mediaT <= 0) { mediaT = 0.5; if (ek.cur) near = ek.cur; SCR.forEach(s => setPlay(s, s === near)); }
 }
 function nearestScreen() { let best = null, bd = 1e9; const o = FL.group.position; for (const s of SCR) { _v.setFromMatrixPosition(s.mesh.matrixWorld); const d = Math.hypot(_v.x - o.x - avatar.position.x, _v.z - o.z - avatar.position.z); if (d < bd) { bd = d; best = s; } } return best; }
 function enterEK(s) {
@@ -991,8 +1003,11 @@ function step() {
     camera.lookAt(ex + Math.sin(cam.yaw) * cp, ey + Math.sin(cam.pitch), ez + Math.cos(cam.yaw) * cp);
   }
   const me = $('mine'); if (me) me.setAttribute('transform', `translate(${avatar.position.x.toFixed(2)} ${avatar.position.z.toFixed(2)}) rotate(${(-cam.yaw * 180 / Math.PI).toFixed(1)})`);
+  // 操作表版時鏡頭不動：3D 畫面只畫一次就停，把效能留給表版
+  if (cam.mode === 'ek' && !ek.fly && ek.still === lastCam) { updateCss3d(dt); return; }
   renderer.render(scene, camera);
-  updateCss3d();
+  updateCss3d(dt);
+  if (cam.mode === 'ek' && !ek.fly) ek.still = lastCam; else ek.still = null;
 }
 camTarget.set(START.x, EYE, START.z); let bob = 0;
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;

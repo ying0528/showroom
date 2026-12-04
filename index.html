@@ -38,7 +38,7 @@ body.talking #stairbtn,body.sand #stairbtn{display:none}
 #css3d{position:fixed;left:0;top:0;overflow:hidden;pointer-events:none;z-index:0}
 #css3d[hidden]{display:none}
 #css3d .cam{position:absolute;left:0;top:0;transform-style:preserve-3d;pointer-events:none}
-.ekscr{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#fff;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none}
+.ekscr{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#fff;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none}
 .ekscr iframe{width:1920px;height:1080px;border:0;display:block;pointer-events:none}
 body.eklive #css3d{z-index:3}
 .ekscr.live,.ekscr.live iframe{pointer-events:auto}
@@ -203,7 +203,7 @@ body.talking #callbtn{display:none}
 <script>{const s=window.SHOWROOM;if(s&&s.guideName)document.getElementById('dwho').textContent=s.guideName;
 new MutationObserver(()=>document.body.classList.toggle('talking',!document.getElementById('dlg').hidden)).observe(document.getElementById('dlg'),{attributes:true,attributeFilter:['hidden']});}</script>
 <script src="floor1.js?v=16"></script>
-<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=16';document.body.appendChild(t)};
+<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=17';document.body.appendChild(t)};
 Promise.all(['500 20px "Noto Sans TC"','700 20px "Noto Sans TC"','400 20px "Poppins"'].map(f=>document.fonts.load(f,'萬象の丘 A'))).then(go,go);setTimeout(go,2500);}</script>
 </body>
 </html>
