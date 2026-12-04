@@ -121,7 +121,7 @@ function findPath(ax, az, bx, bz) {
 
 /* ================= 場景 ================= */
 const canvas = $('c');
-const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 renderer.outputEncoding = T.sRGBEncoding;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -600,7 +600,7 @@ function tapAt(cx, cy) {
     if (cam.mode === 'sand') { const h = ray.intersectObjects(SAND.lmMeshes, false)[0]; if (h) focusLandmark(h.object.userData.lm); return; }
   }
   if (cam.mode === 'ek') return;
-  if (FL.id === 'f1' && F1 && F1.ekScreen) { const h = ray.intersectObject(F1.ekScreen.mesh)[0]; if (h && h.distance < 7) { enterEK(); return; } }
+  if (FL.id === 'f1' && SCR.length) { const h = ray.intersectObjects(SCR.map(s => s.mesh), false)[0], fh = ray.intersectObjects(FL.floors, false)[0]; if (h && h.distance < 8 && (!fh || h.distance < fh.distance)) { enterEK(SCR.find(s => s.mesh === h.object)); return; } }
   const hit = ray.intersectObjects(FL.floors, false)[0], st = ray.intersectObjects(FL.stairMeshes || [], false)[0];
   if (onB1) { const tbl = ray.intersectObject(SAND.plate)[0]; if (tbl && (!hit || tbl.distance < hit.distance) && (!st || tbl.distance < st.distance)) { enterSand(false); return; } }
   // 點樓梯：走到樓梯口後自動上／下樓
@@ -623,33 +623,59 @@ if (stick) {
 }
 function moveJoy(e) { const r = stick.getBoundingClientRect(), R0 = r.width / 2; let x = e.clientX - r.left - R0, y = e.clientY - r.top - R0; const L = Math.hypot(x, y); if (L > R0) { x *= R0 / L; y *= R0 / L; } joy.x = x / R0; joy.y = y / R0; knob.style.transform = `translate(${x}px,${y}px)`; path = null; marker.visible = false; }
 
-/* ================= 電子表版：長桌區電視螢幕直接操作 =================
-   鏡頭移到螢幕正前方，再把表版網頁（ek/）疊在螢幕的位置上，大小跟著螢幕走，不另開網頁。 */
-const ekWrap = $('ekwrap'), ekFrame = $('ekf'), ekBtn = $('ekbtn');
-const ek = { fly: null, pos: new T.Vector3(), tgt: new T.Vector3() };
-const _v = new T.Vector3();
-function enterEK() {
-  if (FL.id !== 'f1' || !F1 || !F1.ekScreen || cam.mode === 'ek' || switching) return;
-  dismiss(); path = null; marker.visible = false; cam.mode = 'ek'; document.body.classList.add('ek');
-  const s = F1.ekScreen, m = s.mesh; m.updateWorldMatrix(true, false);
+/* ================= 電子表版：1F 每台電視都是即時的表版網頁 =================
+   做法（CSS 3D）：每台電視一個 1920×1080 的 iframe，依鏡頭算出 3D 位置疊在畫布「下面」，
+   3D 場景裡電視畫面是一塊透明孔，所以看到的就是清楚的真網頁，被人或牆擋住時也會被正確遮住。
+   點螢幕（或按「操作電子表版」）鏡頭移到螢幕正前方，該台就可以直接操作。 */
+const ekBtn = $('ekbtn');
+const SCR = (F1 && F1.ekScreens) || [];
+const cssRoot = document.createElement('div'); cssRoot.id = 'css3d';
+const cssCam = document.createElement('div'); cssCam.className = 'cam'; cssRoot.appendChild(cssCam); document.body.insertBefore(cssRoot, canvas);
+SCR.forEach(s => {
+  const el = document.createElement('div'); el.className = 'ekscr';
+  const f = document.createElement('iframe'); f.title = '萬象の丘 電子表版'; f.setAttribute('allow', 'autoplay; fullscreen'); f.tabIndex = -1; el.appendChild(f); cssCam.appendChild(el);
+  s.el = el; s.frame = f; s.sm = new T.Matrix4().makeScale(s.w / 1920, s.h / 1080, 1); s.mw = new T.Matrix4();
+});
+const ek = { fly: null, pos: new T.Vector3(), tgt: new T.Vector3(), cur: null };
+const _v = new T.Vector3(), _ev = v => Math.abs(v) < 1e-10 ? 0 : v;
+function camCss(m) { const e = m.elements; return 'matrix3d(' + [e[0], -e[1], e[2], e[3], e[4], -e[5], e[6], e[7], e[8], -e[9], e[10], e[11], e[12], -e[13], e[14], e[15]].map(_ev).join(',') + ')'; }
+function objCss(m) { const e = m.elements; return 'translate(-50%,-50%)matrix3d(' + [e[0], e[1], e[2], e[3], -e[4], -e[5], -e[6], -e[7], e[8], e[9], e[10], e[11], e[12], e[13], e[14], e[15]].map(_ev).join(',') + ')'; }
+let cssW = 0, cssH = 0;
+function updateCss3d() {
+  const on = FL.id === 'f1' && SCR.length > 0;
+  if (cssRoot.hidden === on) cssRoot.hidden = !on;
+  if (!on) return;
+  const w = innerWidth, h = innerHeight; if (w !== cssW || h !== cssH) { cssW = w; cssH = h; cssRoot.style.width = cssCam.style.width = w + 'px'; cssRoot.style.height = cssCam.style.height = h + 'px'; }
+  camera.updateMatrixWorld();
+  const fov = camera.projectionMatrix.elements[5] * h / 2;
+  cssRoot.style.perspective = fov + 'px';
+  cssCam.style.transform = 'translateZ(' + fov + 'px)' + camCss(camera.matrixWorldInverse) + 'translate(' + w / 2 + 'px,' + h / 2 + 'px)';
+  for (const s of SCR) {
+    s.mesh.updateWorldMatrix(true, false);
+    _v.setFromMatrixPosition(s.mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+    const show = _v.z < -0.08 && _v.length() < 14 && (!ek.cur || ek.cur === s);
+    if (show && !s.frame.getAttribute('src')) s.frame.src = 'ek/page/index.html';
+    s.el.style.display = show ? '' : 'none';
+    if (show) s.el.style.transform = objCss(s.mw.multiplyMatrices(s.mesh.matrixWorld, s.sm));
+  }
+}
+function nearestScreen() { let best = null, bd = 1e9; const o = FL.group.position; for (const s of SCR) { _v.setFromMatrixPosition(s.mesh.matrixWorld); const d = Math.hypot(_v.x - o.x - avatar.position.x, _v.z - o.z - avatar.position.z); if (d < bd) { bd = d; best = s; } } return best; }
+function enterEK(s) {
+  s = s && s.mesh ? s : nearestScreen();
+  if (FL.id !== 'f1' || !s || cam.mode === 'ek' || switching) return;
+  dismiss(); path = null; marker.visible = false; cam.mode = 'ek'; ek.cur = s; document.body.classList.add('ek');
+  const m = s.mesh; m.updateWorldMatrix(true, false);
   const c = new T.Vector3().setFromMatrixPosition(m.matrixWorld), n = new T.Vector3(0, 0, 1).transformDirection(m.matrixWorld);
-  const tv = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.w / 2 / (tv * camera.aspect * 0.86), s.h / 2 / (tv * 0.78));
+  const tv = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.w / 2 / (tv * camera.aspect * 0.88), s.h / 2 / (tv * 0.8));
   const dir = new T.Vector3(); camera.getWorldDirection(dir);
-  ek.fly = { t: 0, dur: reduce ? 0.01 : 1.1, p0: camera.position.clone(), t0: camera.position.clone().add(dir), p1: c.clone().addScaledVector(n, dist), t1: c };
-  if (!ekFrame.getAttribute('src')) ekFrame.src = 'ek/page/index.html';
+  ek.fly = { t: 0, st: performance.now(), dur: reduce ? 0.01 : 1.1, p0: camera.position.clone(), t0: camera.position.clone().add(dir), p1: c.clone().addScaledVector(n, dist), t1: c };
 }
 function exitEK() {
   if (cam.mode !== 'ek') return;
-  cam.mode = 'walk'; ek.fly = null; ekWrap.hidden = true; document.body.classList.remove('ek');
-  if (F1 && F1.ekScreen) { const m = F1.ekScreen.mesh, c = new T.Vector3().setFromMatrixPosition(m.matrixWorld), o = FL.group.position; cam.yaw = cam.yawT = Math.atan2(c.x - o.x - avatar.position.x, c.z - o.z - avatar.position.z); cam.pitch = cam.pitchT = -0.05; }
+  const s = ek.cur; cam.mode = 'walk'; ek.fly = null; ek.cur = null; document.body.classList.remove('ek', 'eklive');
+  if (s) { s.el.classList.remove('live'); const c = new T.Vector3().setFromMatrixPosition(s.mesh.matrixWorld), o = FL.group.position; cam.yaw = cam.yawT = Math.atan2(c.x - o.x - avatar.position.x, c.z - o.z - avatar.position.z); cam.pitch = cam.pitchT = -0.05; }
 }
-function placeEK() {
-  const s = F1.ekScreen, m = s.mesh; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const r = canvas.getBoundingClientRect();
-  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { _v.set(a * s.w / 2, b * s.h / 2, 0).applyMatrix4(m.matrixWorld).project(camera); const px = r.left + (_v.x + 1) / 2 * r.width, py = r.top + (1 - _v.y) / 2 * r.height; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
-  ekWrap.style.transform = `translate(${x0.toFixed(1)}px,${y0.toFixed(1)}px) scale(${((x1 - x0) / 1920).toFixed(4)},${((y1 - y0) / 1080).toFixed(4)})`;
-  if (ekWrap.hidden) ekWrap.hidden = false;
-}
-ekBtn.addEventListener('click', enterEK); $('ekexit').addEventListener('click', exitEK);
+ekBtn.addEventListener('click', () => enterEK()); $('ekexit').addEventListener('click', exitEK);
 
 /* ================= 沙盤模式 ================= */
 const sandUI = $('sandui'), sinfo = $('sinfo');
@@ -930,7 +956,7 @@ function step() {
   cam.yaw = angLerp(cam.yaw, cam.yawT, Math.min(1, dt * 12)); cam.pitch += (cam.pitchT - cam.pitch) * Math.min(1, dt * 12);
   if (Math.abs(fovZoomT - fovZoom) > 0.0005) { fovZoom += (fovZoomT - fovZoom) * Math.min(1, dt * 8); resize(); }
   if (cur && Math.hypot(guide.position.x - avatar.position.x, guide.position.z - avatar.position.z) > 3.0) dismiss();
-  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + FL.spots[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; const se = FL.id === 'f1' && zi === 0 && cam.mode === 'walk'; if (ekBtn.hidden === se) ekBtn.hidden = !se; }
+  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + FL.spots[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; const se = FL.id === 'f1' && (zi === 0 || zi === 3) && cam.mode === 'walk'; if (ekBtn.hidden === se) ekBtn.hidden = !se; }
   if (guide.visible) {
     const ud = guide.userData, B = ud.base;
     if (cur) { ud.appear = Math.min(1, (ud.appear || 0) + dt * 2.2); const a = ud.appear, s = reduce ? 1 : 1 + Math.sin(a * Math.PI) * 0.18 * (1 - a); guide.scale.setScalar(Math.max(0.001, a * s * B)); }
@@ -949,9 +975,9 @@ function step() {
     camera.lookAt(camTarget);
   } else if (cam.mode === 'ek') {
     const f = ek.fly;
-    if (f) { f.t = Math.min(1, f.t + dt / f.dur); const e = f.t < .5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2; ek.pos.lerpVectors(f.p0, f.p1, e); ek.tgt.lerpVectors(f.t0, f.t1, e); if (f.t >= 1) ek.fly = null; }
-    camera.position.copy(ek.pos); camera.lookAt(ek.tgt); camera.updateMatrixWorld();
-    if (!ek.fly) placeEK();
+    if (f) { f.t = Math.min(1, (performance.now() - f.st) / 1000 / f.dur); const e = f.t < .5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2; ek.pos.lerpVectors(f.p0, f.p1, e); ek.tgt.lerpVectors(f.t0, f.t1, e); if (f.t >= 1) ek.fly = null; }
+    camera.position.copy(ek.pos); camera.lookAt(ek.tgt);
+    if (!ek.fly && ek.cur && !ek.cur.el.classList.contains('live')) { ek.cur.el.classList.add('live'); document.body.classList.add('eklive'); }
   } else if (cam.mode === 'sand') {
     const f = sandCam.fly;
     if (f) { f.t = Math.min(1, f.t + dt / f.dur); const e = f.t < .5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2; sandCam.pos.lerpVectors(f.p0, f.p1, e); sandCam.tgt.lerpVectors(f.t0, f.t1, e); if (f.t >= 1) sandCam.fly = null; }
@@ -966,6 +992,7 @@ function step() {
   }
   const me = $('mine'); if (me) me.setAttribute('transform', `translate(${avatar.position.x.toFixed(2)} ${avatar.position.z.toFixed(2)}) rotate(${(-cam.yaw * 180 / Math.PI).toFixed(1)})`);
   renderer.render(scene, camera);
+  updateCss3d();
 }
 camTarget.set(START.x, EYE, START.z); let bob = 0;
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;

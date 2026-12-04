@@ -98,10 +98,14 @@ window.buildFloor1 = function (ctx, G) {
     [0, Math.PI / 2].forEach(r => { const b = addBox(0.36, 0.14, 0.05, std(0xc7a47a, .6), 0, 0.07, 0, g); b.rotation.y = r; });
     shade(g);
   }
-  function tv(x, z, ry, w = 1.3, img = 'tv') {
-    const g = new T.Group(); g.position.set(x, 1.45, z); g.rotation.y = ry; G.add(g);
-    addBox(w + 0.03, w * 0.5625 + 0.03, 0.05, 0x111111, 0, 0, -0.02, g);
-    return plane(w, w * 0.5625, basic(tex(img)), 0, 0, 0.006, 0, g);
+  // 電視：畫面是即時的電子表版網頁（app.js 用 CSS 3D 疊在這塊「透明孔」的位置，被東西擋住時會正確被遮住）
+  const holeMat = new T.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: T.NoBlending });
+  out.ekScreens = [];
+  function tv(x, z, ry, w = 1.3, y = 1.45) {
+    const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; G.add(g);
+    addBox(w + 0.04, w * 0.5625 + 0.04, 0.05, 0x111111, 0, 0, -0.02, g);
+    const scr = plane(w, w * 0.5625, holeMat, 0, 0, 0.006, 0, g);
+    out.ekScreens.push({ mesh: scr, w, h: w * 0.5625 }); return scr;
   }
   function shelf(x0, z0, w, h, ry) {
     const g = new T.Group(); g.position.set(x0, 0, z0); g.rotation.y = ry; G.add(g);
@@ -119,8 +123,8 @@ window.buildFloor1 = function (ctx, G) {
     addBox(0.14, 0.02, 0.42, 0x222222, TL - 0.45, 0.785, TZ - 0.2, G); const b = new T.Mesh(new T.CylinderGeometry(0.16, 0.13, 0.1, 16), std(0xb48a55)); b.position.set(TL - 0.35, 0.83, TZ + 0.3); G.add(b); }
   { addBox(TL - 0.4, 0.04, 0.05, 0x151515, TL / 2 + 0.1, 2.28, TZ, G); const tube = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, TL - 0.6, 16), new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e0, emissiveIntensity: .8, transparent: true, opacity: .9 })); tube.rotation.z = Math.PI / 2; tube.position.set(TL / 2 + 0.1, 2.2, TZ); G.add(tube);
     [0.4, TL - 0.2].forEach(x => addBox(0.006, H - 2.28, 0.006, 0x111111, x, (H + 2.28) / 2, TZ, G)); }
-  { const w = 1.5, scr = tv(0.02, TZ, Math.PI / 2, w, 'ek_cover'); scr.userData.ek = true; out.ekScreen = { mesh: scr, w, h: w * 0.5625 }; }   // 電子表版螢幕
-  shelf(0.17, IZ + 0.55, 0.9, 2.4, Math.PI / 2);
+  tv(0.02, TZ, Math.PI / 2, 1.7, 1.5);   // 電子表版螢幕（長桌區）
+  shelf(0.17, IZ + 0.5, 0.9, 2.4, Math.PI / 2);
   { const t = ctex(600, 760, (g, w, h) => { g.fillStyle = '#f4efe6'; g.fillRect(0, 0, w, h); const c = ['#e8dcc8', '#d9c6a6', '#cdb48c', '#e2d3bb', '#bfa27a']; c.forEach((col, i) => { g.fillStyle = col; g.beginPath(); const y0 = h * (0.25 + i * 0.13); g.moveTo(0, y0); g.bezierCurveTo(w * .3, y0 - 60, w * .6, y0 + 70, w, y0 - 20); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.globalAlpha = .55; g.fill(); g.globalAlpha = 1; }); g.strokeStyle = 'rgba(140,110,80,.25)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); });
     addBox(1.25, 1.6, 0.04, 0xf1ece4, 2.6, 1.75, IZ + 0.02, G); plane(1.2, 1.55, new T.MeshStandardMaterial({ map: t, roughness: .9 }), 2.6, 1.75, IZ + 0.045); }
   // 聖誕紅植栽（沿玻璃）
@@ -180,7 +184,7 @@ window.buildFloor1 = function (ctx, G) {
     [TX0 + 0.08, W - 0.08].forEach(x => addBox(0.02, 0.72, 0.75, acr, x, 0.36, zc, G));
     [TX0 + 0.38, TX0 + 1.03].forEach(x => { chair(x, zc - 0.62, 0); chair(x, zc + 0.62, Math.PI); });
     stool(TX0 - 0.3, zc);
-    tv(W, zc, -Math.PI / 2, 1.2);
+    tv(W - 0.035, zc, -Math.PI / 2, 1.45, 1.5);
     const lg = new T.Group(); lg.position.set(xc, 2.15, zc); lg.rotation.y = Math.PI / 2; G.add(lg);
     addBox(0.02, 0.02, 1.0, 0x111111, 0, -0.05, 0, lg);
     [-1, 1].forEach(s => { const wng = new T.Mesh(new T.PlaneGeometry(0.28, 1.0), new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff5e6, emissiveIntensity: .5, side: T.DoubleSide })); wng.rotation.set(-Math.PI / 2, 0, 0); wng.rotation.y = s * 0.35; wng.position.set(s * 0.13, 0.02, 0); lg.add(wng); });
