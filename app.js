@@ -546,6 +546,7 @@ const sph = new T.Spherical(), off = new T.Vector3();
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea')) return;
   const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'q', 'e'].includes(k)) { keys[k] = true; e.preventDefault(); }
+  if (k === 'escape' && !planBox.hidden) { closePlan(); return; }
   if (k === 'escape') { if (cam.mode === 'sand') exitSand(); else if (cam.mode === 'ek') exitEK(); else closeDialog(); }
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -600,6 +601,7 @@ function tapAt(cx, cy) {
     if (cam.mode === 'sand') { const h = ray.intersectObjects(SAND.lmMeshes, false)[0]; if (h) focusLandmark(h.object.userData.lm); return; }
   }
   if (cam.mode === 'ek') return;
+  if (FL.id === 'f1' && F1 && F1.planButtons) { const h = ray.intersectObjects(F1.planButtons, false)[0]; if (h && h.distance < 4) { openPlan(h.object); return; } }
   if (FL.id === 'f1' && SCR.length) { const h = ray.intersectObjects(SCR.map(s => s.mesh), false)[0], fh = ray.intersectObjects(FL.floors, false)[0]; if (h && h.distance < 8 && (!fh || h.distance < fh.distance)) { enterEK(SCR.find(s => s.mesh === h.object)); return; } }
   const hit = ray.intersectObjects(FL.floors, false)[0], st = ray.intersectObjects(FL.stairMeshes || [], false)[0];
   if (onB1) { const tbl = ray.intersectObject(SAND.plate)[0]; if (tbl && (!hit || tbl.distance < hit.distance) && (!st || tbl.distance < st.distance)) { enterSand(false); return; } }
@@ -688,6 +690,19 @@ function exitEK() {
   if (s) { s.el.classList.remove('live'); const c = new T.Vector3().setFromMatrixPosition(s.mesh.matrixWorld), o = FL.group.position; cam.yaw = cam.yawT = Math.atan2(c.x - o.x - avatar.position.x, c.z - o.z - avatar.position.z); cam.pitch = cam.pitchT = -0.05; }
 }
 ekBtn.addEventListener('click', () => enterEK()); $('ekexit').addEventListener('click', exitEK);
+
+/* ================= 娃娃屋：按下展示櫃上的「格局圖」按鈕 ================= */
+const planBox = $('planbox');
+function openPlan(btn) {
+  const d = btn.userData.plan; if (!d) return;
+  dismiss(); path = null; marker.visible = false;
+  d.mat.emissiveIntensity = 0.9; btn.position.y = d.y0 - 0.006; setTimeout(() => { btn.position.y = d.y0; }, 220);
+  (F1.planButtons || []).forEach(b => { if (b !== btn) b.userData.plan.mat.emissiveIntensity = 0; });
+  $('plantitle').textContent = d.title; $('planimg').src = d.img; planBox.hidden = false;
+}
+function closePlan() { planBox.hidden = true; (F1 && F1.planButtons || []).forEach(b => b.userData.plan.mat.emissiveIntensity = 0); }
+$('planclose').addEventListener('click', closePlan);
+planBox.addEventListener('click', e => { if (e.target === planBox) closePlan(); });
 
 /* ================= 沙盤模式 ================= */
 const sandUI = $('sandui'), sinfo = $('sinfo');
@@ -845,7 +860,7 @@ function setFloor(id) {
   stairBtn.textContent = FL.stair.label; stairBtn.hidden = true; zoneT = 0;
 }
 function goFloor(id, at) {
-  exitEK();
+  exitEK(); closePlan();
   if (switching || !FLOORS[id] || (FL.id === id && !at)) return;
   switching = true; frozen = true; dismiss(); exitSand();
   fade.classList.add('on');
@@ -1013,5 +1028,5 @@ camTarget.set(START.x, EYE, START.z); let bob = 0;
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;
 document.body.classList.add('ready');
 requestAnimationFrame(step);
-window.__showroom = { enterEK, exitEK, cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
+window.__showroom = { openPlan, F1, enterEK, exitEK, cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
 })();

@@ -235,39 +235,53 @@ window.buildFloor1 = function (ctx, G) {
     const X0 = 5.6, X1 = 8.4, Z0 = 1.33, Z1 = 2.06, TH = 0.86;
     shade(addBox(X1 - X0, TH - 0.04, Z1 - Z0, panel, (X0 + X1) / 2, (TH - 0.04) / 2, (Z0 + Z1) / 2, G));
     addBox(X1 - X0, 0.025, Z1 - Z0, gloss, (X0 + X1) / 2, TH - 0.0125, (Z0 + Z1) / 2, G);
-    [[X1 - X0 + 0.04, 0.07, (X0 + X1) / 2, Z1 + 0.01], [X1 - X0 + 0.04, 0.07, (X0 + X1) / 2, Z0 - 0.01]].forEach(([w, d, x, z]) => addBox(w, 0.06, d, oakM, x, TH + 0.005, z, G));
+    // 後緣橡木框＋前緣加寬的橡木檯（上面寫戶型、坪數，並有朝上的「格局圖」按鈕）
+    addBox(X1 - X0 + 0.04, 0.06, 0.07, oakM, (X0 + X1) / 2, TH + 0.005, Z0 - 0.01, G);
+    const LZ0 = Z1 - 0.035, LZ1 = Z1 + 0.17, LY = TH + 0.035;
+    shade(addBox(X1 - X0 + 0.04, 0.06, LZ1 - LZ0, oakM, (X0 + X1) / 2, TH + 0.005, (LZ0 + LZ1) / 2, G));
+    addBox(X1 - X0 + 0.04, 0.012, 0.012, std(0xc9a77a, .5), (X0 + X1) / 2, LY - 0.006, LZ1 - 0.006, G);
     [X0 - 0.01, X1 + 0.01].forEach(x => addBox(0.07, 0.06, Z1 - Z0, oakM, x, TH + 0.005, (Z0 + Z1) / 2, G));
     const warn = ctex(256, 64, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#c0392b'; g.font = `700 ${h * .6}px ${FONT}`; g.textAlign = 'center'; g.fillText('小心階梯', w / 2, h * .72); });
     plane(0.4, 0.1, new T.MeshBasicMaterial({ map: warn }), 5.3, 0.85, 1.325, 0);
     const holder = new T.Group(); holder.position.set(0, TH, 0); G.add(holder);
-    const SC = 1 / 15, WH = 1.4 * SC;   // 1:15，牆做半高讓人看得到室內
-    const acr = new T.MeshStandardMaterial({ color: 0xeaf3f6, transparent: true, opacity: .22, roughness: .04, metalness: .1, depthWrite: false });
-    const capM = std(0x111111, .5);
-    const COL = { bed: 0xe2ded6, ward: 0xd9d3c8, sofa: 0x3a4152, coffee: 0xf2f2f0, table: 0xf0eeea, kitchen: 0xf5f3ef, fridge: 0xd5d6d6, van: 0xf7f7f5, wc: 0xfbfbfb, desk: 0xe8e0d2, cab: 0xe6e0d6 };
-    const slots = [['p4', 6.18], ['p3', 7.0], ['p2', 7.84]];
-    const merge = geos => { let n = 0; geos.forEach(g => n += g.attributes.position.count); const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0;
-      geos.forEach(g => { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; g.dispose(); });
-      const m = new T.BufferGeometry(); m.setAttribute('position', new T.BufferAttribute(pos, 3)); m.setAttribute('normal', new T.BufferAttribute(nor, 3)); return m; };
-    const boxAt = (w, h, d, x, y, z) => { const g = new T.BoxGeometry(w, h, d).toNonIndexed(); g.translate(x, y, z); return g; };
-    fetch('assets/dh/dh.json').then(r => r.json()).then(DH => {
-      slots.forEach(([k, cx]) => {
-        const u = DH[k], w = u.w * SC, d = u.d * SC, g = new T.Group(); g.position.set(cx, 0, (Z0 + Z1) / 2); holder.add(g);
-        const map = photo('assets/dh/' + k + '.jpg');
-        addBox(w + 0.03, 0.012, d + 0.03, gloss, 0, 0.006, 0, g);
-        const fl = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ map, color: 0xb9b6b0, roughness: .9 })); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.0125; g.add(fl);
-        const P = (fx, fy) => [(fx - 0.5) * w, (fy - 0.5) * d];
-        const wg = [], cg = [];
-        u.walls.forEach(([a, b, c, e]) => { const [x0, z0] = P(a, b), [x1, z1] = P(c, e), ww = Math.max(0.003, x1 - x0), dd = Math.max(0.003, z1 - z0);
-          wg.push(boxAt(ww, WH, dd, (x0 + x1) / 2, 0.0125 + WH / 2, (z0 + z1) / 2)); cg.push(boxAt(ww, 0.004, dd, (x0 + x1) / 2, 0.0125 + WH + 0.002, (z0 + z1) / 2)); });
-        if (wg.length) { g.add(new T.Mesh(merge(wg), acr)); const cm2 = new T.Mesh(merge(cg), capM); cm2.castShadow = true; g.add(cm2); }
-        const topM = new T.MeshStandardMaterial({ map, color: 0xc4c1bb, roughness: .85 });
-        u.furn.forEach(([a, b, c, e, hh, kind]) => { const [x0, z0] = P(a, b), [x1, z1] = P(c, e), h = Math.max(0.004, Math.min(hh, 1.45) * SC);
-          const geo = new T.BoxGeometry(x1 - x0, h, z1 - z0), uv = geo.attributes.uv;
-          for (let i = 8; i < 12; i++) uv.setXY(i, a + uv.getX(i) * (c - a), 1 - (b + (1 - uv.getY(i)) * (e - b)));
-          const side = std(COL[kind] || 0xeeeeee, kind === 'sofa' ? .9 : .6);
-          const m = new T.Mesh(geo, [side, side, topM, side, side, side]); m.position.set((x0 + x1) / 2, 0.0125 + h / 2, (z0 + z1) / 2); m.castShadow = true; g.add(m); });
+    const SC = 1 / 15;   // 1:15
+    // 三戶模型與「打造我的家」網站同一套（assets/dh/*.glb 由該站模型匯出：剖切高度 165cm、家具與材質相同）
+    const UNITS = [
+      { id: 'wxb1', name: 'B1', ping: '22.16', spec: '2房2廳1衛', plan: 'assets/dh/plan_b1.webp', cx: 6.15 },
+      { id: 'wxa1', name: 'A1', ping: '26.66', spec: '2房2廳2衛', plan: 'assets/dh/plan_a1.webp', cx: 7.0 },
+      { id: 'wxa2', name: 'A2', ping: '20.23', spec: '2房2廳1衛', plan: 'assets/dh/plan_a2.webp', cx: 7.85 }
+    ];
+    const ZC = (Z0 + Z1) / 2;
+    out.planButtons = [];
+    UNITS.forEach(u => {
+      // 標示牌（平放在前緣橡木檯上）
+      const lab = ctex(512, 128, (g, w, h) => {
+        g.fillStyle = '#f6efe3'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b0904f'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8);
+        g.fillStyle = '#0f5a2e'; g.font = `600 72px ${FONT}`; g.textBaseline = 'middle'; g.fillText(u.name, 26, h / 2 + 4);
+        g.fillStyle = '#2d2a26'; g.font = `500 38px ${FONT}`; g.fillText(u.ping + ' 坪', 160, 42); g.fillStyle = '#6b6356'; g.font = `400 30px ${FONT}`; g.fillText(u.spec, 160, 92);
       });
-    }).catch(() => {});
+      const lp = new T.Mesh(new T.PlaneGeometry(0.4, 0.1), new T.MeshBasicMaterial({ map: lab, toneMapped: false })); lp.rotation.x = -Math.PI / 2; lp.position.set(u.cx - 0.08, LY + 0.001, Z1 + 0.075); G.add(lp);
+      // 朝上的圓形按鈕（按下打開格局圖）
+      const top = ctex(256, 256, (g, w, h) => { g.fillStyle = '#0f5a2e'; g.beginPath(); g.arc(w / 2, h / 2, w / 2, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `600 58px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('格局圖', w / 2, h / 2 + 4); });
+      const bm = new T.MeshStandardMaterial({ map: top, roughness: .35, emissive: 0x0f5a2e, emissiveIntensity: 0 });
+      const btn = new T.Mesh(new T.CylinderGeometry(0.038, 0.038, 0.016, 32), [std(0x0c4a26, .4), bm, std(0x0c4a26, .4)]);
+      btn.rotation.y = Math.PI / 2; btn.position.set(u.cx + 0.19, LY + 0.008, Z1 + 0.075); G.add(btn);
+      const ring = new T.Mesh(new T.CylinderGeometry(0.046, 0.046, 0.006, 32), std(0xc9a77a, .3, .6)); ring.position.set(u.cx + 0.19, LY + 0.003, Z1 + 0.075); G.add(ring);
+      btn.userData.plan = { title: `${u.name}　${u.ping} 坪　${u.spec}`, img: u.plan, mat: bm, y0: btn.position.y };
+      out.planButtons.push(btn);
+      // 模型
+      const base = addBox(0.1, 0.012, 0.1, gloss, u.cx, 0.006, ZC, holder);
+      if (!T.GLTFLoader) return;
+      new T.GLTFLoader().load('assets/dh/' + u.id + '.glb', gl => {
+        const m = gl.scene, bb = new T.Box3().setFromObject(m), c = bb.getCenter(new T.Vector3()), sz = bb.getSize(new T.Vector3());
+        m.scale.setScalar(SC); m.position.set(u.cx - c.x * SC, 0.012 - bb.min.y * SC, ZC - c.z * SC);
+        base.scale.set((sz.x * SC + 0.03) / 0.1, 1, (sz.z * SC + 0.03) / 0.1);
+        const hsl = {};
+        m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; const ms = Array.isArray(o.material) ? o.material : [o.material];
+          ms.forEach(mt => { if (mt.color && !mt.userData.adj) { mt.color.getHSL(hsl); mt.color.setHSL(hsl.h, hsl.s * 0.72, hsl.l * 0.95); mt.userData.adj = 1; } if (mt.emissive && mt.emissiveIntensity > 0.5) mt.emissiveIntensity = 0.5; }); });
+        holder.add(m);
+      });
+    });
     return holder;
   }
 
@@ -288,7 +302,7 @@ window.buildFloor1 = function (ctx, G) {
     [TX0 - 0.55, W, 2.75, 4.45],                           // 洽談桌 2
     [IW, IW + 0.45, 2.65, 3.25],                             // 購屋立牌
     [5.0, W, 0, 1.25],                                     // 樓梯（橫段）
-    [5.0, 8.55, 1.15, 2.1],                               // 樓梯矮牆＋娃娃屋櫃
+    [5.0, 8.55, 1.15, 2.24],                               // 樓梯矮牆＋娃娃屋櫃
     [8.4, W, 1.2, 2.6]                                     // 樓梯（縱段）
   ];
   out.mini = `<path d="M0 ${IZ} H${IW} V0 H${W} V${D} H0 Z" fill="#efe9de" stroke="#3a352d" stroke-width=".14"/>` +
