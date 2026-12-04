@@ -240,8 +240,8 @@ window.buildFloor1 = function (ctx, G) {
   });
   // 聖誕樹區與洽談桌之間的薄牆：從東牆往內，只佔走道一半
   { const WX0 = 7.4, WZ = 7.55, len = W - WX0;
-    shade(addBox(len, H - 0.02, 0.1, beigeMat, (WX0 + W) / 2, (H - 0.02) / 2, WZ, G));
-    addBox(0.03, H - 0.02, 0.12, std(0xcdb48f, .55), WX0 + 0.015, (H - 0.02) / 2, WZ, G); }
+    shade(addBox(len - 0.01, H - 0.06, 0.1, beigeMat, (WX0 + W - 0.01) / 2, (H - 0.06) / 2, WZ, G));
+    addBox(0.024, H - 0.06, 0.104, std(0xcdb48f, .55), WX0 - 0.012, (H - 0.06) / 2, WZ, G); }
   // 木格柵＋白色隔屏（兩張洽談桌之間）
   { const PZ = 4.8; for (let i = 0; i < 5; i++) shade(addBox(0.05, 1.85, 0.05, std(0xd8c4a4, .6), 7.55 + i * 0.12, 0.925, PZ, G));
     shade(addBox(1.35, 1.85, 0.06, std(0xf4f2ee, .7), 8.85, 0.925, PZ, G)); addBox(1.4, 0.05, 0.08, std(0xd8c4a4, .6), 8.85, 1.86, PZ, G); }

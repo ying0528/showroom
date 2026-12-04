@@ -275,10 +275,10 @@ const BTN = [], BTN_HIT = [];
 { // 沙盤桌邊的實體按鈕：在正面上緣加寬一條木檯，按鈕朝上（面向天花板），標籤在按鈕前方
   const face = TABLE.z + TABLE.size / 2, names = { all: '全覽', site: '基地位置', traffic: '交通動線', edu: '行政文教', life: '時尚生活', park: '公園綠地' };
   const LY = 1.0, LD = 0.26;
-  const panel = addBox(1.78, 0.07, LD, std(0x7a5634, .55), TABLE.x, LY - 0.035, face + LD / 2 - 0.04); panel.receiveShadow = true; panel.castShadow = true;
-  addBox(1.82, 0.014, 0.02, std(0xc9a477, .4, .3), TABLE.x, LY - 0.007, face + LD - 0.04, scene);
+  const panel = addBox(1.78, 0.07, LD - 0.04, std(0x7a5634, .55), TABLE.x, LY - 0.041, face + (LD - 0.04) / 2 + 0.003); panel.receiveShadow = true; panel.castShadow = true;
+  addBox(1.82, 0.014, 0.02, std(0xc9a477, .4, .3), TABLE.x, LY - 0.013, face + LD - 0.027, scene);
   Object.keys(names).forEach((m, i) => {
-    const g = new T.Group(); g.position.set(TABLE.x + (i - 2.5) * 0.28, LY + 0.001, face + 0.04); g.rotation.x = -Math.PI / 2; scene.add(g);
+    const g = new T.Group(); g.position.set(TABLE.x + (i - 2.5) * 0.28, LY - 0.005, face + 0.07); g.rotation.x = -Math.PI / 2; scene.add(g);
     const base = new T.Color(CAT_COL[m]);
     const ring = new T.Mesh(new T.TorusGeometry(0.04, 0.008, 10, 40), new T.MeshBasicMaterial({ color: base.clone().multiplyScalar(.35), toneMapped: false })); g.add(ring);
     const cap = new T.Mesh(new T.CylinderGeometry(0.031, 0.033, 0.02, 32), new T.MeshStandardMaterial({ color: 0xf3eee4, roughness: .35, emissive: CAT_COL[m], emissiveIntensity: 0 }));
@@ -700,7 +700,8 @@ function exitEK() {
   const s = ek.cur; cam.mode = 'walk'; ek.fly = null; ek.cur = null; document.body.classList.remove('ek', 'eklive');
   if (s) { s.el.classList.remove('live'); const c = new T.Vector3().setFromMatrixPosition(s.mesh.matrixWorld), o = FL.group.position; cam.yaw = cam.yawT = Math.atan2(c.x - o.x - avatar.position.x, c.z - o.z - avatar.position.z); cam.pitch = cam.pitchT = -0.05; }
 }
-ekBtn.addEventListener('click', () => enterEK()); $('ekexit').addEventListener('click', exitEK);
+ekBtn.addEventListener('click', () => enterEK());
+const sandBtn = $('sandbtn'); sandBtn.addEventListener('click', () => enterSand()); $('ekexit').addEventListener('click', exitEK);
 
 /* ================= 娃娃屋：按下展示櫃上的「格局圖」按鈕 ================= */
 const planBox = $('planbox');
@@ -1054,7 +1055,8 @@ function step() {
   cam.yaw = angLerp(cam.yaw, cam.yawT, Math.min(1, dt * 12)); cam.pitch += (cam.pitchT - cam.pitch) * Math.min(1, dt * 12);
   if (Math.abs(fovZoomT - fovZoom) > 0.0005) { fovZoom += (fovZoomT - fovZoom) * Math.min(1, dt * 8); resize(); }
   if (cur && Math.hypot(guide.position.x - avatar.position.x, guide.position.z - avatar.position.z) > 3.0) dismiss();
-  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + FL.spots[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; const se = FL.id === 'f1' && (zi === 0 || zi === 3) && cam.mode === 'walk'; if (ekBtn.hidden === se) ekBtn.hidden = !se; }
+  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + FL.spots[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; const se = FL.id === 'f1' && (zi === 0 || zi === 3) && cam.mode === 'walk'; if (ekBtn.hidden === se) ekBtn.hidden = !se;
+    const ax = avatar.position.x, az = avatar.position.z, ss = FL.id === 'b1' && cam.mode === 'walk' && Math.abs(ax - TABLE.x) < H2 + 1.3 && Math.abs(az - TABLE.z) < H2 + 1.3; if (sandBtn.hidden === ss) sandBtn.hidden = !ss; }
   if (guide.visible) {
     const ud = guide.userData, B = ud.base;
     if (cur) { ud.appear = Math.min(1, (ud.appear || 0) + dt * 2.2); const a = ud.appear, s = reduce ? 1 : 1 + Math.sin(a * Math.PI) * 0.18 * (1 - a); guide.scale.setScalar(Math.max(0.001, a * s * B)); }

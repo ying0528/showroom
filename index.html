@@ -34,6 +34,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 #fade.on{opacity:1}
 body.talking #stairbtn,body.sand #stairbtn{display:none}
 /* 小地圖 */
+#sandbtn{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:6;min-height:46px;padding:0 24px;border-radius:23px;background:var(--gold);color:#fff;font-weight:600;letter-spacing:.12em;box-shadow:0 8px 22px rgba(0,0,0,.2)}
+body.sand #sandbtn,body.talking #sandbtn{display:none!important}
 #ekbtn{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:6;min-height:46px;padding:0 24px;border-radius:23px;background:var(--gold);color:#fff;font-weight:600;letter-spacing:.12em;box-shadow:0 8px 22px rgba(0,0,0,.2)}
 #orbui{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 #orbui[hidden]{display:none}
@@ -194,9 +196,6 @@ body.talking #callbtn{display:none}
 <div id="orbui" hidden>
   <div class="ot"><small id="orbkind"></small><b id="orbtitle"></b><span class="oh">拖曳旋轉・滾輪／雙指縮放・右鍵或雙指拖曳平移</span></div>
   <div class="ob">
-    <button data-a="left" title="向左轉（←）">⟲</button><button data-a="right" title="向右轉（→）">⟳</button>
-    <button data-a="up" title="抬高視角、往下看（↑）">▲</button><button data-a="down" title="壓低視角（↓）">▼</button>
-    <button data-a="in" title="放大（+）">＋</button><button data-a="out" title="縮小（−）">－</button>
     <button data-a="top" class="txt" title="正上方俯視">俯視</button><button data-a="reset" class="txt" title="回到預設視角">重置</button>
     <button data-a="exit" class="txt ex" title="離開（Esc）">離開</button>
   </div>
@@ -204,6 +203,7 @@ body.talking #callbtn{display:none}
 <div id="toast" role="status"></div>
 <button id="stairbtn" hidden>上樓</button>
 <button id="ekbtn" hidden>操作電子表版</button>
+<button id="sandbtn" hidden>操作沙盤</button>
 <button id="ekexit">✕ 離開電子表版</button>
 <div id="planbox" hidden><div class="pin"><div class="ph"><b id="plantitle"></b><button id="planclose" aria-label="關閉">✕</button></div><img id="planimg" alt="格局圖"><small>格局圖僅供參考，實際以合約圖說為準。</small></div></div>
 <div id="fade" aria-hidden="true"></div>
@@ -234,8 +234,8 @@ body.talking #callbtn{display:none}
 <script src="content.js?v=12"></script>
 <script>{const s=window.SHOWROOM;if(s&&s.guideName)document.getElementById('dwho').textContent=s.guideName;
 new MutationObserver(()=>document.body.classList.toggle('talking',!document.getElementById('dlg').hidden)).observe(document.getElementById('dlg'),{attributes:true,attributeFilter:['hidden']});}</script>
-<script src="floor1.js?v=19"></script>
-<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=20';document.body.appendChild(t)};
+<script src="floor1.js?v=20"></script>
+<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=21';document.body.appendChild(t)};
 Promise.all(['500 20px "Noto Sans TC"','700 20px "Noto Sans TC"','400 20px "Poppins"'].map(f=>document.fonts.load(f,'萬象の丘 A'))).then(go,go);setTimeout(go,2500);}</script>
 </body>
 </html>
