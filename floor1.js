@@ -3,7 +3,7 @@
    左前方深色長桌區、入口與聖誕樹在右前方，內側洽談區在右半部往裡，最裡面是 L 型樓梯（往 B1）與娃娃屋櫃。
    牆面材質、電視畫面、證書、立牌、冰櫃、大理石與地磚取自現場照片（assets/f1）。 */
 window.buildFloor1 = function (ctx, G) {
-  const { T, addBox, std, ctex, photo, shade, FONT } = ctx;
+  const { T, addBox, std, ctex, photo, shade, FONT, rrect } = ctx;
   const H = 3.0, W = 9.6, D = 12;
   const tex = (f, rx, ry) => { const t = photo('assets/f1/' + f + '.jpg'); if (rx) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); } return t; };
   const basic = t => new T.MeshBasicMaterial({ map: t, toneMapped: false });
@@ -149,9 +149,57 @@ window.buildFloor1 = function (ctx, G) {
     const star = new T.Mesh(new T.ExtrudeGeometry(st, { depth: 0.03, bevelEnabled: false }), new T.MeshStandardMaterial({ color: 0xe0b84a, emissive: 0x6a4a10, metalness: .7, roughness: .3 })); star.position.set(0, 2.5, 0); g.add(star);
     [[-.35, .25, 0xb3172a], [.3, .3, 0xd9b45a], [.05, .45, 0xb3172a]].forEach(([x, z, c]) => addBox(0.22, 0.2, 0.22, c, x, 0.1, z, g));
     shade(g); }
+  // 立牌畫面：依現場照片的內容重新繪製（畫布直接畫，近看也清楚）
+  function xmasSignTex() {
+    return ctex(720, 2304, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#22302a'); gr.addColorStop(1, '#141c18'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(214,184,120,${Math.random() * .25})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h * .5, Math.random() * 2.2, 0, 7); g.fill(); }
+      const gold = g.createLinearGradient(0, 120, 0, 560); gold.addColorStop(0, '#f3dfa8'); gold.addColorStop(.5, '#c9a45c'); gold.addColorStop(1, '#e9cf8e');
+      g.fillStyle = gold; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `700 132px ${FONT}`;
+      g.fillText('歡樂聖誕', 70, 260); g.fillText('簽約有禮', 70, 420);
+      g.fillStyle = '#c9a45c'; rrect(g, 70, 470, 200, 54, 27); g.fill(); g.fillStyle = '#1b2420'; g.font = `600 30px ${FONT}`; g.textAlign = 'center'; g.fillText('限時活動', 170, 508);
+      g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `600 44px ${FONT}`; g.fillText('20', 70, 600); g.fillText('26', 70, 648);
+      g.font = `600 150px ${FONT}`; g.fillText('12/1–31', 130, 650);
+      g.fillStyle = '#d8d4cc'; g.fillRect(70, 700, w - 140, 5);
+      g.fillStyle = '#e6cf98'; g.font = `600 60px ${FONT}`; g.fillText('活動期間完成簽約', 70, 800); g.fillText('即可參加好禮抽獎', 70, 880);
+      g.fillStyle = '#d8d4cc'; g.fillRect(70, 925, w - 140, 5);
+      const prizes = ['Dyson V12 智慧無線吸塵器', 'Dyson 三合一涼暖空氣清淨機', 'Panasonic 14L 蒸氣烘烤爐', 'Xiaomi 掃拖機器人', 'Philips Sonicare 電動牙刷', 'IKEA 禮物卡', '全聯電子禮券', 'SOGO 禮券'];
+      prizes.forEach((t, i) => { const y = 1010 + i * 78; g.fillStyle = i % 2 ? '#a8343c' : '#c9a45c'; g.beginPath(); g.arc(92, y - 14, 17, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `600 22px ${FONT}`; g.textAlign = 'center'; g.fillText('禮', 92, y - 6); g.textAlign = 'left'; g.fillStyle = '#f2efe8'; g.font = `500 40px ${FONT}`; g.fillText(t, 128, y); });
+      g.fillStyle = '#9a958a'; g.fillRect(70, 1660, 130, 30); g.fillStyle = '#1b2420'; g.font = `600 20px ${FONT}`; g.fillText('活動辦法', 92, 1682);
+      g.fillStyle = 'rgba(220,216,206,.75)'; g.font = `400 21px ${FONT}`;
+      ['1. 活動期間：2026/12/1～12/31。', '2. 活動期間完成簽約之客戶，即可參加好禮抽獎乙次。', '3. 獎項以實物為準，恕不得要求兌換現金或其他商品。', '4. 主辦單位保留活動變更及解釋之權利。'].forEach((t, i) => g.fillText(t, 70, 1730 + i * 34));
+      // 底部聖誕裝飾
+      for (let i = 0; i < 26; i++) { const x = 380 + Math.random() * 320, y = 1950 + Math.random() * 330; g.fillStyle = ['#a8343c', '#c9a45c', '#e8e2d6', '#5c7f4a'][i % 4]; g.beginPath(); g.arc(x, y, 16 + Math.random() * 26, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x - 6, y - 8, 6, 0, 7); g.fill(); }
+      for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(92,127,74,.8)'; g.lineWidth = 3; g.beginPath(); const x = 360 + Math.random() * 360, y = 1940 + Math.random() * 360; g.moveTo(x, y); g.lineTo(x + 20 - Math.random() * 40, y + 30); g.stroke(); }
+    });
+  }
+  function buySignTex() {
+    return ctex(744, 2100, (g, w, h) => {
+      g.fillStyle = '#f2f1ec'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${90 + Math.random() * 40},${120 + Math.random() * 30},${95 + Math.random() * 30},${.10 + Math.random() * .14})`; g.save(); g.translate(Math.random() < .5 ? Math.random() * 120 : w - Math.random() * 120, Math.random() * h * .8); g.rotate(Math.random() * 6.28); g.beginPath(); g.ellipse(0, 0, 70 + Math.random() * 60, 22 + Math.random() * 14, 0, 0, 7); g.fill(); g.restore(); }
+      g.fillStyle = '#2a2a26'; g.font = `600 78px ${FONT}`; g.textAlign = 'center'; g.fillText('歡迎蒞臨購屋', w / 2, 150); g.fillText('收藏三軌森活', w / 2, 248);
+      const cols = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3'], X0 = 92, X1 = w - 70, Y0 = 300, cw = (X1 - X0 - 70) / cols.length, rh = 82, floors = 14;
+      g.fillStyle = '#6f8e73'; g.fillRect(X0, Y0, X1 - X0, 70); g.fillStyle = '#fff'; g.font = `600 34px ${FONT}`;
+      g.fillText('樓層', X0 + 35, Y0 + 47); cols.forEach((c, i) => g.fillText(c, X0 + 70 + cw * (i + .5), Y0 + 47));
+      // 已售（賀）與非銷售戶（深色）：依現場照片的位置示意
+      const sold = new Set(['15-1', '15-4', '14-5', '14-6', '13-5', '13-6', '12-5', '12-6', '11-1', '11-6', '10-1', '10-6', '9-6', '8-1', '8-2', '8-3', '8-4', '8-5', '7-3', '7-4', '7-5', '6-1', '6-2', '5-3', '5-4', '4-2']);
+      const dark = new Set(['12-2', '12-3', '10-5', '9-1', '9-2', '9-3', '9-4', '9-5', '7-1', '4-5']);
+      for (let r = 0; r < floors; r++) {
+        const fl = 15 - r, y = Y0 + 70 + r * rh;
+        g.fillStyle = r % 2 ? '#e3ebe2' : '#d7e3d6'; g.fillRect(X0, y, 70, rh); g.fillStyle = '#4c6a51'; g.font = `600 28px ${FONT}`; g.fillText(fl + 'F', X0 + 35, y + 52);
+        cols.forEach((c, i) => { const x = X0 + 70 + cw * i, k = fl + '-' + (i + 1);
+          g.fillStyle = dark.has(k) ? '#2e2620' : '#fbfbf9'; g.fillRect(x, y, cw, rh); g.strokeStyle = '#b9c2b8'; g.lineWidth = 2; g.strokeRect(x, y, cw, rh);
+          if (sold.has(k)) { const cx = x + cw / 2, cy = y + rh / 2; g.fillStyle = '#f3dcdc'; g.beginPath(); g.arc(cx, cy, 30, 0, 7); g.fill(); g.fillStyle = '#5a1e2c'; g.beginPath(); g.arc(cx, cy, 25, 0, 7); g.fill(); g.fillStyle = '#f6e6c8'; g.font = `700 28px ${FONT}`; g.fillText('賀', cx, cy + 10); } });
+      }
+      const yb = Y0 + 70 + floors * rh + 120;
+      g.fillStyle = '#2a2a26'; g.font = `600 72px ${FONT}`; g.fillText('萬象の丘', w / 2, yb); g.fillStyle = '#7d8a7e'; g.font = `300 26px ${FONT}`; g.fillText('O M N I A   R E S I D E N C E', w / 2, yb + 50);
+      const gg = g.createLinearGradient(0, h - 260, 0, h); gg.addColorStop(0, 'rgba(70,120,90,0)'); gg.addColorStop(1, 'rgba(50,100,120,.75)'); g.fillStyle = gg; g.fillRect(0, h - 260, w, 260);
+      for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${40 + Math.random() * 60},${110 + Math.random() * 80},${90 + Math.random() * 90},.55)`; g.beginPath(); g.ellipse(Math.random() * w, h - Math.random() * 160, 50 + Math.random() * 50, 18 + Math.random() * 20, Math.random() * 3, 0, 7); g.fill(); }
+    });
+  }
   // 歡樂聖誕立牌
   { const g = new T.Group(); g.position.set(7.9, 0, D - 2.0); g.rotation.y = -0.45; G.add(g);
-    addBox(0.62, 1.95, 0.03, 0x14201a, 0, 0.98, -0.02, g); plane(0.6, 1.92, basic(tex('xmas_sign')), 0, 0.98, 0.0, 0, g); addBox(0.5, 0.03, 0.3, 0x222222, 0, 0.015, 0, g); shade(g); }
+    addBox(0.62, 1.95, 0.03, 0x14201a, 0, 0.98, -0.02, g); plane(0.6, 1.92, new T.MeshBasicMaterial({ map: xmasSignTex(), toneMapped: false }), 0, 0.98, 0.0, 0, g); addBox(0.5, 0.03, 0.3, 0x222222, 0, 0.015, 0, g); shade(g); }
 
   // 內側區：大理石吧檯（加大周圍空間）
   const CX0 = 4.4, CX1 = 5.3, CZ0 = 3.2, CZ1 = 5.4;
@@ -190,12 +238,16 @@ window.buildFloor1 = function (ctx, G) {
     [-1, 1].forEach(s => { const wng = new T.Mesh(new T.PlaneGeometry(0.28, 1.0), new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff5e6, emissiveIntensity: .5, side: T.DoubleSide })); wng.rotation.set(-Math.PI / 2, 0, 0); wng.rotation.y = s * 0.35; wng.position.set(s * 0.13, 0.02, 0); lg.add(wng); });
     [-0.4, 0.4].forEach(dx => addBox(0.004, H - 2.15, 0.004, 0x111111, xc + dx, (H + 2.15) / 2, zc, G));
   });
+  // 聖誕樹區與洽談桌之間的薄牆：從東牆往內，只佔走道一半
+  { const WX0 = 7.4, WZ = 7.55, len = W - WX0;
+    shade(addBox(len, H - 0.02, 0.1, beigeMat, (WX0 + W) / 2, (H - 0.02) / 2, WZ, G));
+    addBox(0.03, H - 0.02, 0.12, std(0xcdb48f, .55), WX0 + 0.015, (H - 0.02) / 2, WZ, G); }
   // 木格柵＋白色隔屏（兩張洽談桌之間）
   { const PZ = 4.8; for (let i = 0; i < 5; i++) shade(addBox(0.05, 1.85, 0.05, std(0xd8c4a4, .6), 7.55 + i * 0.12, 0.925, PZ, G));
     shade(addBox(1.35, 1.85, 0.06, std(0xf4f2ee, .7), 8.85, 0.925, PZ, G)); addBox(1.4, 0.05, 0.08, std(0xd8c4a4, .6), 8.85, 1.86, PZ, G); }
   // 購屋立牌（西牆、樓梯口旁）
   { const g = new T.Group(); g.position.set(IW + 0.25, 0, 2.95); g.rotation.y = Math.PI / 2 - 0.35; G.add(g);
-    const p = plane(0.62, 1.75, basic(tex('buy_sign')), 0, 0.95, 0, 0, g); p.rotation.x = -0.06;
+    const p = plane(0.62, 1.75, new T.MeshBasicMaterial({ map: buySignTex(), toneMapped: false }), 0, 0.95, 0, 0, g); p.rotation.x = -0.06;
     [-1, 1].forEach(s => { const l = addBox(0.012, 1.9, 0.012, 0x888888, s * 0.3, 0.95, -0.08, g); l.rotation.z = s * 0.12; }); }
   // 牆上曲線燈（內側區前段西牆）
   [0, 0.18].forEach(d => { const c = new T.CatmullRomCurve3([new T.Vector3(IW + 0.02, 0.4 + d, 6.5), new T.Vector3(IW + 0.02, 1.2, 6.15 + d), new T.Vector3(IW + 0.02, 2.2, 6.75 - d)]); G.add(new T.Mesh(new T.TubeGeometry(c, 40, 0.012, 6), warm)); });
@@ -252,7 +304,7 @@ window.buildFloor1 = function (ctx, G) {
       { id: 'wxa2', name: 'A2', ping: '20.23', spec: '2房2廳1衛', plan: 'assets/dh/plan_a2.webp', cx: 7.85 }
     ];
     const ZC = (Z0 + Z1) / 2;
-    out.planButtons = [];
+    out.planButtons = []; out.dhButtons = [];
     UNITS.forEach(u => {
       // 標示牌（平放在前緣橡木檯上）
       const lab = ctex(512, 128, (g, w, h) => {
@@ -269,6 +321,13 @@ window.buildFloor1 = function (ctx, G) {
       const ring = new T.Mesh(new T.CylinderGeometry(0.046, 0.046, 0.006, 32), std(0xc9a77a, .3, .6)); ring.position.set(u.cx + 0.19, LY + 0.003, Z1 + 0.075); G.add(ring);
       btn.userData.plan = { title: `${u.name}　${u.ping} 坪　${u.spec}`, img: u.plan, mat: bm, y0: btn.position.y };
       out.planButtons.push(btn);
+      const top2 = ctex(256, 256, (g, w, h) => { g.fillStyle = '#b0904f'; g.beginPath(); g.arc(w / 2, h / 2, w / 2, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `600 56px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('娃娃屋', w / 2, h / 2 + 4); });
+      const bm2 = new T.MeshStandardMaterial({ map: top2, roughness: .35, emissive: 0xb0904f, emissiveIntensity: 0 });
+      const btn2 = new T.Mesh(new T.CylinderGeometry(0.038, 0.038, 0.016, 32), [std(0x8a6f3a, .4), bm2, std(0x8a6f3a, .4)]);
+      btn2.rotation.y = Math.PI / 2; btn2.position.set(u.cx + 0.3, LY + 0.008, Z1 + 0.075); G.add(btn2);
+      const ring2 = ring.clone(); ring2.position.x = u.cx + 0.3; G.add(ring2);
+      btn2.userData.dh = { title: `${u.name}　${u.ping} 坪　${u.spec}`, mat: bm2, y0: btn2.position.y, center: new T.Vector3(u.cx, TH + 0.04, ZC), size: 0.6 };
+      out.dhButtons.push(btn2);
       // 模型
       const base = addBox(0.1, 0.012, 0.1, gloss, u.cx, 0.006, ZC, holder);
       if (!T.GLTFLoader) return;
@@ -279,7 +338,7 @@ window.buildFloor1 = function (ctx, G) {
         const hsl = {};
         m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; const ms = Array.isArray(o.material) ? o.material : [o.material];
           ms.forEach(mt => { if (mt.color && !mt.userData.adj) { mt.color.getHSL(hsl); mt.color.setHSL(hsl.h, hsl.s * 0.72, hsl.l * 0.95); mt.userData.adj = 1; } if (mt.emissive && mt.emissiveIntensity > 0.5) mt.emissiveIntensity = 0.5; }); });
-        holder.add(m);
+        holder.add(m); btn2.userData.dh.size = Math.max(sz.x, sz.z) * SC;
       });
     });
     return holder;
@@ -299,6 +358,7 @@ window.buildFloor1 = function (ctx, G) {
     [4.0, 5.75, 6.3, 7.4],                                 // 圓形玻璃桌＋椅
     [TX0 - 0.55, W, 5.15, 6.85],                           // 洽談桌 1
     [7.5, W, 4.7, 4.9],                                    // 隔屏
+    [7.35, W, 7.47, 7.63],                                 // 聖誕樹區薄牆
     [TX0 - 0.55, W, 2.75, 4.45],                           // 洽談桌 2
     [IW, IW + 0.45, 2.65, 3.25],                             // 購屋立牌
     [5.0, W, 0, 1.25],                                     // 樓梯（橫段）

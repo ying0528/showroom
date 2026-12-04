@@ -50,7 +50,7 @@ const START = { floor: 'f1', x: 8.0, z: 11.0, yaw: -2.68 };    // 一進門（1F
 const F1Y = 4.2;                                               // 1F 地板高度（在 B1 上方）
 const H2 = TABLE.size / 2;
 const OBST = [
-  [TABLE.x - H2, TABLE.x + H2, TABLE.z - H2, TABLE.z + H2],
+  [TABLE.x - H2, TABLE.x + H2, TABLE.z - H2, TABLE.z + H2 + 0.2],
   [STAIR.x0 - 0.05, 5.3, 0, STAIR.z1 + 0.05], [0, 0.5, 6.35, 6.85], [2.6, 3.2, 0, 0.36], [4.75, 5.3, 12.75, 13.3]
 ];
 const BOUND = [0.05, 5.2, 0.05, 13.25];
@@ -272,18 +272,19 @@ SAND.group.position.set(TABLE.x, TABLE.y, TABLE.z); scene.add(SAND.group);
 }
 const CAT_COL = { all: 0xe6cf98, site: 0x8fc8ff, traffic: 0x5c78ff, edu: 0xffaf55, life: 0xf08cb0, park: 0x5fb04f };
 const BTN = [], BTN_HIT = [];
-{ // 沙盤木頭桌身正面的實體按鈕（面向訪客）
-  const face = TABLE.z + (TABLE.size - 0.16) / 2, names = { all: '全覽', site: '基地位置', traffic: '交通動線', edu: '行政文教', life: '時尚生活', park: '公園綠地' };
-  const panel = addBox(1.7, 0.24, 0.025, std(0x7a5634, .55), TABLE.x, 0.68, face + 0.012); panel.receiveShadow = true;
-  addBox(1.74, 0.012, 0.035, std(0xc9a477, .4, .3), TABLE.x, 0.806, face + 0.017); addBox(1.74, 0.012, 0.035, std(0xc9a477, .4, .3), TABLE.x, 0.554, face + 0.017);
+{ // 沙盤桌邊的實體按鈕：在正面上緣加寬一條木檯，按鈕朝上（面向天花板），標籤在按鈕前方
+  const face = TABLE.z + TABLE.size / 2, names = { all: '全覽', site: '基地位置', traffic: '交通動線', edu: '行政文教', life: '時尚生活', park: '公園綠地' };
+  const LY = 1.0, LD = 0.26;
+  const panel = addBox(1.78, 0.07, LD, std(0x7a5634, .55), TABLE.x, LY - 0.035, face + LD / 2 - 0.04); panel.receiveShadow = true; panel.castShadow = true;
+  addBox(1.82, 0.014, 0.02, std(0xc9a477, .4, .3), TABLE.x, LY - 0.007, face + LD - 0.04, scene);
   Object.keys(names).forEach((m, i) => {
-    const g = new T.Group(); g.position.set(TABLE.x + (i - 2.5) * 0.27, 0.71, face + 0.026); scene.add(g);
+    const g = new T.Group(); g.position.set(TABLE.x + (i - 2.5) * 0.28, LY + 0.001, face + 0.04); g.rotation.x = -Math.PI / 2; scene.add(g);
     const base = new T.Color(CAT_COL[m]);
     const ring = new T.Mesh(new T.TorusGeometry(0.04, 0.008, 10, 40), new T.MeshBasicMaterial({ color: base.clone().multiplyScalar(.35), toneMapped: false })); g.add(ring);
     const cap = new T.Mesh(new T.CylinderGeometry(0.031, 0.033, 0.02, 32), new T.MeshStandardMaterial({ color: 0xf3eee4, roughness: .35, emissive: CAT_COL[m], emissiveIntensity: 0 }));
     cap.rotation.x = Math.PI / 2; cap.position.z = 0.012; g.add(cap);
-    const lab = new T.Mesh(new T.PlaneGeometry(0.2, 0.045), new T.MeshBasicMaterial({ transparent: true, toneMapped: false, map: ctex(400, 90, (c, w, h) => { c.fillStyle = '#f0d9a6'; c.font = `700 ${h * .62}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(names[m], w / 2, h / 2 + 2); }) }));
-    lab.position.set(0, -0.078, 0.001); g.add(lab);
+    const lab = new T.Mesh(new T.PlaneGeometry(0.2, 0.045), new T.MeshBasicMaterial({ transparent: true, toneMapped: false, map: ctex(400, 90, (c, w, h) => { c.fillStyle = '#3b2614'; c.font = `700 ${h * .62}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(names[m], w / 2, h / 2 + 2); }) }));
+    lab.position.set(0, -0.095, 0.001); g.add(lab);
     const hit = new T.Mesh(new T.CircleGeometry(0.075, 20), new T.MeshBasicMaterial({ visible: false })); hit.position.z = 0.02; hit.position.y = -0.02; g.add(hit);
     [ring, cap, hit, lab].forEach(o => { o.userData.btn = m; BTN_HIT.push(o); });
     BTN.push({ m, g, ring, cap, base, press: 0 });
@@ -546,7 +547,9 @@ const sph = new T.Spherical(), off = new T.Vector3();
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea')) return;
   const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'q', 'e'].includes(k)) { keys[k] = true; e.preventDefault(); }
+  if (orbMode() && (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_')) { zoom(e.key === '-' || e.key === '_' ? 1.12 : 1 / 1.12); e.preventDefault(); }
   if (k === 'escape' && !planBox.hidden) { closePlan(); return; }
+  if (k === 'escape' && cam.mode === 'dh') { exitDH(); return; }
   if (k === 'escape') { if (cam.mode === 'sand') exitSand(); else if (cam.mode === 'ek') exitEK(); else closeDialog(); }
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -554,7 +557,9 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const ray = new T.Raycaster(), ndc = new T.Vector2();
 const ptrs = new Map(); let pinch = 0, down = null;
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 }; else down = null; });
+canvas.addEventListener('contextmenu', e => { if (orbMode()) e.preventDefault(); });
+let panBtn = false;
+canvas.addEventListener('pointerdown', e => { panBtn = e.button === 2 || e.shiftKey; canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 }; else down = null; });
 canvas.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) return; const o = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
   const dx = e.clientX - o[0], dy = e.clientY - o[1];
@@ -563,12 +568,15 @@ canvas.addEventListener('pointermove', e => {
     if (!down || down.moved > 6) {
       cam.goalYaw = null;
       if (cam.mode === 'over') { cam.oYaw -= dx * 0.007; cam.oPitch = clamp(cam.oPitch - dy * 0.005, 0.05, 1.4); }
+      else if (orbMode() && panBtn) panOrb(dx, dy);
       else if (cam.mode === 'sand') orbitSand(-dx * 0.006, -dy * 0.005, 1);
+      else if (cam.mode === 'dh') orbitDH(-dx * 0.006, -dy * 0.005, 1);
       else { cam.yawT += dx * 0.0042; cam.pitchT = clamp(cam.pitchT + dy * 0.0032, -0.75, 0.5); }
     }
   } else if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
     if (pinch) zoom(pinch / d); pinch = d;
+    if (orbMode()) panOrb(dx / 2, dy / 2);
   }
 });
 canvas.addEventListener('mousemove', e => { if (ptrs.size || frozen) return; setNdc(e.clientX, e.clientY); const over = ray.intersectObjects(FL.stairMeshes || [], false).length || (FL.id === 'b1' && (ray.intersectObjects(BTN_HIT, false).length || (cam.mode === 'sand' ? ray.intersectObjects(SAND.lmMeshes, false).length : ray.intersectObject(SAND.plate).length))); canvas.style.cursor = over ? 'pointer' : ''; });
@@ -581,13 +589,14 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(1 + Math.sign(e
 function zoom(f) {
   if (cam.mode === 'over') cam.oDist = clamp(cam.oDist * f, 6, 30);
   else if (cam.mode === 'sand') orbitSand(0, 0, f);
+  else if (cam.mode === 'dh') orbitDH(0, 0, f);
   else fovZoomT = clamp(fovZoomT * (f > 1 ? 1.06 : f < 1 ? 1 / 1.06 : 1), 0.62, 1.22);
 }
-function clampRoom(v) { v.x = clamp(v.x, 0.15, ROOM.w - 0.15); v.z = clamp(v.z, 0.15, ROOM.d - 0.15); v.y = clamp(v.y, 0.3, ROOM.h - 0.15); if (v.x > STAIR.x0 - 0.15 && v.z < STAIR.z1 + 0.1) v.x = STAIR.x0 - 0.15; return v; }
+function clampRoom(v) { v.x = clamp(v.x, 0.15, ROOM.w - 0.15); v.z = clamp(v.z, 0.15, ROOM.d - 0.15); v.y = clamp(v.y, 0.3, 5.2); if (v.x > STAIR.x0 - 0.15 && v.z < STAIR.z1 + 0.1) v.x = STAIR.x0 - 0.15; return v; }
 function orbitSand(dTheta, dPhi, f) {
   sandCam.fly = null;
   off.copy(sandCam.pos).sub(sandCam.tgt); sph.setFromVector3(off);
-  sph.theta += dTheta; sph.phi = clamp(sph.phi + dPhi, 0.12, 1.3); sph.radius = clamp(sph.radius * f, 0.35, 3.4);
+  sph.theta += dTheta; sph.phi = clamp(sph.phi + dPhi, 0.03, 1.3); sph.radius = clamp(sph.radius * f, 0.35, 4.6);
   off.setFromSpherical(sph); sandCam.pos.copy(sandCam.tgt).add(off); clampRoom(sandCam.pos);
 }
 function setNdc(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
@@ -601,6 +610,8 @@ function tapAt(cx, cy) {
     if (cam.mode === 'sand') { const h = ray.intersectObjects(SAND.lmMeshes, false)[0]; if (h) focusLandmark(h.object.userData.lm); return; }
   }
   if (cam.mode === 'ek') return;
+  if (FL.id === 'f1' && F1 && F1.dhButtons && cam.mode === 'walk') { const h = ray.intersectObjects(F1.dhButtons, false)[0]; if (h && h.distance < 4) { enterDH(h.object); return; } }
+  if (cam.mode === 'dh') return;
   if (FL.id === 'f1' && F1 && F1.planButtons) { const h = ray.intersectObjects(F1.planButtons, false)[0]; if (h && h.distance < 4) { openPlan(h.object); return; } }
   if (FL.id === 'f1' && SCR.length) { const h = ray.intersectObjects(SCR.map(s => s.mesh), false)[0], fh = ray.intersectObjects(FL.floors, false)[0]; if (h && h.distance < 8 && (!fh || h.distance < fh.distance)) { enterEK(SCR.find(s => s.mesh === h.object)); return; } }
   const hit = ray.intersectObjects(FL.floors, false)[0], st = ray.intersectObjects(FL.stairMeshes || [], false)[0];
@@ -704,19 +715,79 @@ function closePlan() { planBox.hidden = true; (F1 && F1.planButtons || []).forEa
 $('planclose').addEventListener('click', closePlan);
 planBox.addEventListener('click', e => { if (e.target === planBox) closePlan(); });
 
+/* ================= 娃娃屋觀看模式：繞著模型轉、俯視、縮放、平移 ================= */
+const dhCam = { pos: new T.Vector3(), tgt: new T.Vector3(), fly: null, c: null, size: 0.6 };
+const orbUI = $('orbui');
+const orbMode = () => cam.mode === 'sand' || cam.mode === 'dh';
+function flyCam(c, pos, tgt, dur = 1.2) { c.fly = { t: 0, st: performance.now(), dur: reduce ? 0.01 : dur, p0: c.pos.clone(), t0: c.tgt.clone(), p1: pos, t1: tgt }; }
+function tickCam(c) { const f = c.fly; if (!f) return; f.t = Math.min(1, (performance.now() - f.st) / 1000 / f.dur); const e = f.t < .5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2; c.pos.lerpVectors(f.p0, f.p1, e); c.tgt.lerpVectors(f.t0, f.t1, e); if (f.t >= 1) c.fly = null; }
+function orbitDH(dT, dP, f) {
+  dhCam.fly = null; off.copy(dhCam.pos).sub(dhCam.tgt); sph.setFromVector3(off);
+  sph.theta += dT; sph.phi = clamp(sph.phi + dP, 0.03, 1.42); sph.radius = clamp(sph.radius * f, dhCam.size * 0.35, dhCam.size * 2.6);
+  off.setFromSpherical(sph); dhCam.pos.copy(dhCam.tgt).add(off);
+}
+function dhHome(top) { const s = dhCam.size; return top ? dhCam.c.clone().add(new T.Vector3(0, s * 1.55, 0.004)) : dhCam.c.clone().add(new T.Vector3(0, s * 1.0, s * 1.05)); }
+function enterDH(btn) {
+  const d = btn.userData.dh; if (!d || FL.id !== 'f1') return;
+  dismiss(); closePlan(); path = null; marker.visible = false;
+  d.mat.emissiveIntensity = 0.9; btn.position.y = d.y0 - 0.006; setTimeout(() => { btn.position.y = d.y0; d.mat.emissiveIntensity = 0; }, 260);
+  dhCam.c = FL.group.localToWorld(d.center.clone()); dhCam.size = d.size;
+  const dir = new T.Vector3(); camera.getWorldDirection(dir);
+  dhCam.pos.copy(camera.position); dhCam.tgt.copy(camera.position).add(dir);
+  cam.mode = 'dh'; document.body.classList.add('dhmode'); showOrb(d.title, '娃娃屋');
+  flyCam(dhCam, dhHome(false), dhCam.c.clone(), 1.3);
+}
+function exitDH() { if (cam.mode !== 'dh') return; cam.mode = 'walk'; dhCam.fly = null; document.body.classList.remove('dhmode'); orbUI.hidden = true; }
+// 平移：右鍵拖曳、Shift＋拖曳或雙指拖曳；目標點限制在沙盤或模型範圍內
+function panOrb(dx, dy) {
+  const c = cam.mode === 'sand' ? sandCam : dhCam; c.fly = null;
+  const fwd = new T.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize();
+  const right = new T.Vector3(-fwd.z, 0, fwd.x), r = c.pos.distanceTo(c.tgt), k = r * 0.0016;
+  const d = new T.Vector3().addScaledVector(right, -dx * k).addScaledVector(fwd, dy * k), nt = c.tgt.clone().add(d);
+  if (cam.mode === 'sand') { const L = TABLE.plate / 2; nt.x = clamp(nt.x, TABLE.x - L, TABLE.x + L); nt.z = clamp(nt.z, TABLE.z - L, TABLE.z + L); }
+  else { const L = dhCam.size * 0.6; nt.x = clamp(nt.x, dhCam.c.x - L, dhCam.c.x + L); nt.z = clamp(nt.z, dhCam.c.z - L, dhCam.c.z + L); }
+  d.subVectors(nt, c.tgt); c.tgt.add(d); c.pos.add(d); if (cam.mode === 'sand') clampRoom(c.pos);
+}
+// 控制列（按住可連續）：左轉、右轉、抬高、壓低、放大、縮小、正上方俯視、回到預設
+let orbHold = null;
+function orbAct(a, k) {
+  const R = cam.mode === 'sand' ? (t, p, f) => orbitSand(t, p, f) : (t, p, f) => orbitDH(t, p, f);
+  if (a === 'left') R(-1.4 * k, 0, 1); else if (a === 'right') R(1.4 * k, 0, 1);
+  else if (a === 'up') R(0, -0.9 * k, 1); else if (a === 'down') R(0, 0.9 * k, 1);
+  else if (a === 'in') R(0, 0, 1 - 0.9 * k); else if (a === 'out') R(0, 0, 1 + 0.9 * k);
+}
+function orbOnce(a) {
+  if (a === 'top') { if (cam.mode === 'sand') flySand(new T.Vector3(sandCam.tgt.x, TABLE.y + 2.75, sandCam.tgt.z + 0.02), sandCam.tgt.clone(), 1.0); else flyCam(dhCam, dhHome(true), dhCam.c.clone(), 1.0); }
+  else if (a === 'reset') { if (cam.mode === 'sand') { const v = MODE_VIEW.all; flySand(toWorld(v[0]), toWorld(v[1]), 1.0); } else flyCam(dhCam, dhHome(false), dhCam.c.clone(), 1.0); }
+  else if (a === 'exit') { if (cam.mode === 'sand') exitSand(); else exitDH(); }
+  else orbAct(a, 0.12);
+}
+function showOrb(title, kind) { $('orbtitle').textContent = title || ''; $('orbkind').textContent = kind; orbUI.hidden = false; }
+orbUI.querySelectorAll('button[data-a]').forEach(b => {
+  const a = b.dataset.a, cont = !['top', 'reset', 'exit'].includes(a);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); orbOnce(a); if (cont) orbHold = { a, t: performance.now() }; });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { orbHold = null; }));
+});
+
 /* ================= 沙盤模式 ================= */
 const sandUI = $('sandui'), sinfo = $('sinfo');
 const toWorld = v => new T.Vector3(TABLE.x + v[0] * K, TABLE.y + v[1] * K, TABLE.z + v[2] * K);
+function orbKeys(dt) {
+  const k = Math.min(dt, 0.05);
+  if (keys.arrowleft || keys.a || keys.q) orbAct('left', k); if (keys.arrowright || keys.d || keys.e) orbAct('right', k);
+  if (keys.arrowup || keys.w) orbAct('up', k); if (keys.arrowdown || keys.s) orbAct('down', k);
+  if (orbHold && performance.now() - orbHold.t > 250) orbAct(orbHold.a, k);
+}
 function flySand(pos, tgt, dur = 1.6) { sandCam.fly = { t: 0, dur: reduce ? 0.01 : dur, p0: sandCam.pos.clone(), t0: sandCam.tgt.clone(), p1: clampRoom(pos), t1: tgt }; }
 function enterSand(keepView) {
   if (cam.mode === 'sand' || FL.id !== 'b1') return;
   cam.mode = 'sand'; path = null; marker.visible = false;
   sandCam.pos.copy(camera.position); sandCam.tgt.set(TABLE.x, TABLE.y, TABLE.z);
-  closeDialog(); sandUI.hidden = false; SAND.pressed = true; document.body.classList.add('sand');
+  closeDialog(); sandUI.hidden = false; SAND.pressed = true; document.body.classList.add('sand'); showOrb('數位沙盤', '沙盤');
   if (!SAND.on.size) { SAND.on = new Set(TOPICS); SAND.last = 'all'; }
   applySand(!keepView);
 }
-function exitSand() { if (cam.mode !== 'sand') return; cam.mode = 'walk'; sandUI.hidden = true; document.body.classList.remove('sand'); sandCam.fly = null; }
+function exitSand() { if (cam.mode !== 'sand') return; cam.mode = 'walk'; sandUI.hidden = true; orbUI.hidden = true; document.body.classList.remove('sand'); sandCam.fly = null; if (FL.ceil) FL.ceil.visible = true; }
 // 沙盤按鈕可同時開啟多個：SAND.on 是目前點亮的主題集合
 const TOPICS = ['site', 'traffic', 'edu', 'life', 'park'];
 SAND.on = new Set(); SAND.last = 'all';
@@ -754,7 +825,7 @@ function pressBtn(m) {
   if (b && b.press && 'traffic' === m && SAND.on.has('traffic')) SAND.lines.forEach(l => { l.shown = 0; });
   toast(msg);
 }
-$('sexit').addEventListener('click', exitSand);
+
 
 /* ================= 解說 ================= */
 let active = -1, cur = null, lineIdx = 0, typing = null;
@@ -860,7 +931,7 @@ function setFloor(id) {
   stairBtn.textContent = FL.stair.label; stairBtn.hidden = true; zoneT = 0;
 }
 function goFloor(id, at) {
-  exitEK(); closePlan();
+  exitEK(); exitDH(); closePlan();
   if (switching || !FLOORS[id] || (FL.id === id && !at)) return;
   switching = true; frozen = true; dismiss(); exitSand();
   fade.classList.add('on');
@@ -933,7 +1004,7 @@ function step() {
   requestAnimationFrame(step);
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   let mx = 0, mz = 0, follow = false;
-  if (!frozen && cam.mode !== 'sand' && cam.mode !== 'ek') {
+  if (!frozen && cam.mode === 'walk') {
     // 方向鍵／WASD 只負責走路（上下前後、左右橫移），視角不動；Q／E 轉頭
     const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
     const r = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
@@ -1009,6 +1080,10 @@ function step() {
     const f = sandCam.fly;
     if (f) { f.t = Math.min(1, f.t + dt / f.dur); const e = f.t < .5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2; sandCam.pos.lerpVectors(f.p0, f.p1, e); sandCam.tgt.lerpVectors(f.t0, f.t1, e); if (f.t >= 1) sandCam.fly = null; }
     camera.position.copy(sandCam.pos); camera.lookAt(sandCam.tgt);
+    if (FL.ceil) FL.ceil.visible = camera.position.y < ROOM.h - 0.25;
+    orbKeys(dt);
+  } else if (cam.mode === 'dh') {
+    tickCam(dhCam); camera.position.copy(dhCam.pos); camera.lookAt(dhCam.tgt); orbKeys(dt);
   } else {
     // 第一人稱：鏡頭就在訪客眼睛的位置（走路時微微起伏）
     bob += speed * dt * 8; const by = reduce ? 0 : Math.sin(bob) * 0.006 * Math.min(1, speed);
@@ -1028,5 +1103,5 @@ camTarget.set(START.x, EYE, START.z); let bob = 0;
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;
 document.body.classList.add('ready');
 requestAnimationFrame(step);
-window.__showroom = { openPlan, F1, enterEK, exitEK, cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
+window.__showroom = { enterDH, exitDH, orbOnce, dhCam, sandCam, openPlan, F1, enterEK, exitEK, cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
 })();

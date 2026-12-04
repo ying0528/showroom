@@ -35,6 +35,19 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 body.talking #stairbtn,body.sand #stairbtn{display:none}
 /* 小地圖 */
 #ekbtn{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:6;min-height:46px;padding:0 24px;border-radius:23px;background:var(--gold);color:#fff;font-weight:600;letter-spacing:.12em;box-shadow:0 8px 22px rgba(0,0,0,.2)}
+#orbui{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#orbui[hidden]{display:none}
+#orbui .ot{display:flex;align-items:baseline;gap:10px;background:rgba(251,250,246,.86);padding:6px 14px;border-radius:14px;color:#3a362f;pointer-events:auto}
+#orbui .ot small{font-size:12px;color:#fff;background:var(--g800);padding:2px 8px;border-radius:8px}
+#orbui .ot b{font-weight:600;letter-spacing:.06em}
+#orbui .oh{font-size:12px;color:#7a7366}
+#orbui .ob{display:flex;gap:6px;background:rgba(251,250,246,.92);padding:6px;border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.18);pointer-events:auto;touch-action:none}
+#orbui .ob button{width:42px;height:42px;border-radius:50%;background:#efe9de;color:var(--g800);font-size:20px;font-weight:600;user-select:none;-webkit-user-select:none}
+#orbui .ob button.txt{width:auto;padding:0 14px;border-radius:21px;font-size:14px;letter-spacing:.08em}
+#orbui .ob button.ex{background:var(--gold);color:#fff}
+#orbui .ob button:active{background:#e0d4bd}
+body.dhmode #mini,body.dhmode #stick,body.dhmode #callbtn,body.dhmode #ekbtn,body.dhmode #stairbtn{display:none!important}
+@media (max-width:700px){#orbui .oh{display:none}#orbui .ob{gap:3px;padding:4px}#orbui .ob button{width:36px;height:36px;font-size:17px}#orbui .ob button.txt{padding:0 9px;font-size:13px}body.sand #sinfo{bottom:118px}}
 #planbox{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(20,26,22,.55);backdrop-filter:blur(4px)}
 #planbox[hidden]{display:none}
 #planbox .pin{background:var(--paper);border-radius:18px;padding:14px 16px 12px;max-width:min(980px,96vw);max-height:94vh;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -176,8 +189,17 @@ body.talking #callbtn{display:none}
 <aside id="sinfo" hidden><small>數位沙盤</small><h3 id="sname">全覽</h3><p id="sdesc"></p><ul id="slist"></ul></aside>
 <button id="callbtn"><b>呼叫銷售人員</b><span id="callsub">走近展示牆再呼叫</span></button>
 <div id="sandui" hidden>
-  <div id="shint">拖曳旋轉・滾輪或雙指縮放・按桌邊按鈕切換・點發光建築看介紹</div>
-  <button id="sexit">離開沙盤</button>
+  <div id="shint">按桌邊朝上的按鈕切換主題・點發光建築看介紹</div>
+</div>
+<div id="orbui" hidden>
+  <div class="ot"><small id="orbkind"></small><b id="orbtitle"></b><span class="oh">拖曳旋轉・滾輪／雙指縮放・右鍵或雙指拖曳平移</span></div>
+  <div class="ob">
+    <button data-a="left" title="向左轉（←）">⟲</button><button data-a="right" title="向右轉（→）">⟳</button>
+    <button data-a="up" title="抬高視角、往下看（↑）">▲</button><button data-a="down" title="壓低視角（↓）">▼</button>
+    <button data-a="in" title="放大（+）">＋</button><button data-a="out" title="縮小（−）">－</button>
+    <button data-a="top" class="txt" title="正上方俯視">俯視</button><button data-a="reset" class="txt" title="回到預設視角">重置</button>
+    <button data-a="exit" class="txt ex" title="離開（Esc）">離開</button>
+  </div>
 </div>
 <div id="toast" role="status"></div>
 <button id="stairbtn" hidden>上樓</button>
@@ -212,8 +234,8 @@ body.talking #callbtn{display:none}
 <script src="content.js?v=12"></script>
 <script>{const s=window.SHOWROOM;if(s&&s.guideName)document.getElementById('dwho').textContent=s.guideName;
 new MutationObserver(()=>document.body.classList.toggle('talking',!document.getElementById('dlg').hidden)).observe(document.getElementById('dlg'),{attributes:true,attributeFilter:['hidden']});}</script>
-<script src="floor1.js?v=18"></script>
-<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=18';document.body.appendChild(t)};
+<script src="floor1.js?v=19"></script>
+<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=20';document.body.appendChild(t)};
 Promise.all(['500 20px "Noto Sans TC"','700 20px "Noto Sans TC"','400 20px "Poppins"'].map(f=>document.fonts.load(f,'萬象の丘 A'))).then(go,go);setTimeout(go,2500);}</script>
 </body>
 </html>
