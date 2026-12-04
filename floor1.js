@@ -29,7 +29,7 @@ window.buildFloor1 = function (ctx, G) {
 
   /* ---------- 平面尺寸 ----------
      W 寬、D 深；IW = 內側洽談區西牆、IZ = 長桌區內側牆（書櫃／掛畫那面） */
-  const IW = 4.0, IZ = 7.2;
+  const IW = 4.0, IZ = 7.8;   // 長桌區縮小：只留通行與拉椅子的空間
 
   /* ---------- 地板（樓梯開口不鋪） ---------- */
   [[0, W, IZ, D], [IW, W, 2.5, IZ], [IW, 8.45, 1.2, 2.5], [IW, 5.0, 0, 1.2]].forEach(([x0, x1, z0, z1]) => {
@@ -42,15 +42,15 @@ window.buildFloor1 = function (ctx, G) {
   const wall = (x0, z0, x1, z1, mat, h = H, t = 0.12) => { const L = Math.hypot(x1 - x0, z1 - z0); const m = new T.Mesh(new T.BoxGeometry(L, h, t), mat); m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); m.receiveShadow = true; G.add(m); return m; };
   const beigeWall = beigeMat.clone(); beigeWall.map = beige.clone(); beigeWall.map.needsUpdate = true; beigeWall.map.repeat.set(6, 1);
   wall(-0.06, IZ, -0.06, D, beigeWall);                    // 長桌區西牆（電視牆，米色木板）
-  wall(0, IZ - 0.06, 5.2, IZ - 0.06, plasterMat);          // 長桌區內側牆（書櫃、掛畫）
+  wall(0, IZ - 0.06, 4.6, IZ - 0.06, plasterMat);          // 長桌區內側牆（書櫃、掛畫）
   wall(IW - 0.06, 0, IW - 0.06, IZ, plasterMat);           // 內側區西牆
   wall(IW, -0.06, W, -0.06, beigeMat);                     // 後牆
   wall(W + 0.06, 0, W + 0.06, D, plasterMat);              // 東牆
   for (let z = 2.3; z < 7.3; z += 1.0) plane(0.98, H - 0.2, marbleMat, W - 0.005, (H - 0.2) / 2, z + 0.5, -Math.PI / 2);   // 東牆大理石
   plane(D - 7.3, H, beigeMat, W - 0.005, H / 2, (7.3 + D) / 2, -Math.PI / 2); plane(2.3, H, beigeMat, W - 0.005, H / 2, 1.15, -Math.PI / 2);
   // 柱（掛證書）
-  shade(addBox(0.6, H, 0.8, beigeMat, 5.5, H / 2, 7.2, G));
-  [['cert1', 1.75], ['cert2', 1.2]].forEach(([f, y]) => { addBox(0.36, 0.5, 0.03, 0x3a2a1e, 5.5, y, 7.615, G); plane(0.28, 0.42, basic(tex(f)), 5.5, y, 7.632); });
+  shade(addBox(0.6, H, 0.8, beigeMat, 4.9, H / 2, IZ, G));
+  [['cert1', 1.75], ['cert2', 1.2]].forEach(([f, y]) => { addBox(0.36, 0.5, 0.03, 0x3a2a1e, 4.9, y, IZ + 0.415, G); plane(0.28, 0.42, basic(tex(f)), 4.9, y, IZ + 0.432); });
 
   /* ---------- 天花板與燈 ---------- */
   const ceil = new T.Group(); G.add(ceil); out.ceil = ceil;
@@ -65,7 +65,7 @@ window.buildFloor1 = function (ctx, G) {
   for (let x = 0.1; x < W; x += 0.09) addBox(0.05, 0.12, 0.05, zig, x, H - 0.16, IZ + 0.02, ceil);
   addBox(W, 0.03, 0.05, new T.MeshBasicMaterial({ color: 0xffc89a, toneMapped: false }), W / 2, H - 0.24, IZ + 0.03, ceil);
   addBox(0.08, 0.02, 3.2, 0x8f8f8f, 8.2, H - 0.01, 9.8, ceil);
-  addBox(0.04, 0.04, IZ - 0.2, warm, IW + 0.06, H - 0.08, IZ / 2, ceil); addBox(5.1, 0.04, 0.04, warm, 2.6, H - 0.08, IZ + 0.07, ceil);
+  addBox(0.04, 0.04, IZ - 0.2, warm, IW + 0.06, H - 0.08, IZ / 2, ceil); addBox(4.5, 0.04, 0.04, warm, 2.3, H - 0.08, IZ + 0.07, ceil);
   [[1.6, 9.4, .5], [8.0, 9.8, .45], [7.2, 5.4, .45], [6.9, 2.2, .45], [4.9, 4.4, .4]].forEach(([x, z, i]) => { const l = new T.PointLight(0xffe7c8, i, 7, 2); l.position.set(x, H - 0.3, z); G.add(l); });
 
   /* ---------- 沿街玻璃面、入口門、窗外夜景 ---------- */
@@ -98,10 +98,10 @@ window.buildFloor1 = function (ctx, G) {
     [0, Math.PI / 2].forEach(r => { const b = addBox(0.36, 0.14, 0.05, std(0xc7a47a, .6), 0, 0.07, 0, g); b.rotation.y = r; });
     shade(g);
   }
-  function tv(x, z, ry, w = 1.3) {
+  function tv(x, z, ry, w = 1.3, img = 'tv') {
     const g = new T.Group(); g.position.set(x, 1.45, z); g.rotation.y = ry; G.add(g);
     addBox(w + 0.03, w * 0.5625 + 0.03, 0.05, 0x111111, 0, 0, -0.02, g);
-    plane(w, w * 0.5625, basic(tex('tv')), 0, 0, 0.006, 0, g);
+    return plane(w, w * 0.5625, basic(tex(img)), 0, 0, 0.006, 0, g);
   }
   function shelf(x0, z0, w, h, ry) {
     const g = new T.Group(); g.position.set(x0, 0, z0); g.rotation.y = ry; G.add(g);
@@ -110,16 +110,16 @@ window.buildFloor1 = function (ctx, G) {
     for (let y = 0.25; y < h - 0.2; y += 0.38) { addBox(w - 0.04, 0.02, 0.3, std(0xd9c8ad, .7), 0, y, 0.02, g); let x = -w / 2 + 0.05; while (x < w / 2 - 0.08) { const bw = 0.03 + Math.random() * 0.04, bh = 0.2 + Math.random() * 0.1; addBox(bw, bh, 0.22, std(cols[(Math.random() * cols.length) | 0], .8), x + bw / 2, y + 0.01 + bh / 2, 0.03, g); x += bw + 0.004; if (Math.random() < .12) x += 0.12; } }
   }
   // 深色長桌區：桌子縮短、一端頂著電視牆，置中於內側牆與植栽之間
-  const TZ = (IZ + D - 0.55) / 2, TL = 3.0;
+  const TZ = (IZ + D - 0.52) / 2, TL = 2.7;
   const darkWood = new T.MeshStandardMaterial({ roughness: .55, map: ctex(1024, 256, (g, w, h) => { g.fillStyle = '#3a3430'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.strokeStyle = `rgba(${20 + Math.random() * 40},${18 + Math.random() * 30},${16 + Math.random() * 25},.3)`; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 6, w * .6, y - 6, w, y + 3); g.stroke(); } }) });
   shade(addBox(TL, 0.05, 1.0, darkWood, TL / 2, 0.75, TZ, G));
   shade(addBox(TL - 0.6, 0.72, 0.5, std(0x2e2a27, .6), TL / 2 + 0.1, 0.36, TZ, G));
-  [0.75, 1.65, 2.55].forEach(x => { chair(x, TZ - 0.72, 0); chair(x, TZ + 0.72, Math.PI); });
+  [0.6, 1.42, 2.24].forEach(x => { chair(x, TZ - 0.72, 0); chair(x, TZ + 0.72, Math.PI); });
   { const mon = addBox(0.5, 0.3, 0.03, 0x15181c, TL - 0.25, 1.0, TZ - 0.25, G); mon.rotation.y = -Math.PI / 2 + 0.2; addBox(0.04, 0.2, 0.04, 0x222222, TL - 0.22, 0.86, TZ - 0.25, G);
     addBox(0.14, 0.02, 0.42, 0x222222, TL - 0.45, 0.785, TZ - 0.2, G); const b = new T.Mesh(new T.CylinderGeometry(0.16, 0.13, 0.1, 16), std(0xb48a55)); b.position.set(TL - 0.35, 0.83, TZ + 0.3); G.add(b); }
   { addBox(TL - 0.4, 0.04, 0.05, 0x151515, TL / 2 + 0.1, 2.28, TZ, G); const tube = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, TL - 0.6, 16), new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e0, emissiveIntensity: .8, transparent: true, opacity: .9 })); tube.rotation.z = Math.PI / 2; tube.position.set(TL / 2 + 0.1, 2.2, TZ); G.add(tube);
     [0.4, TL - 0.2].forEach(x => addBox(0.006, H - 2.28, 0.006, 0x111111, x, (H + 2.28) / 2, TZ, G)); }
-  tv(0.02, TZ, Math.PI / 2, 1.5);
+  { const w = 1.5, scr = tv(0.02, TZ, Math.PI / 2, w, 'ek_cover'); scr.userData.ek = true; out.ekScreen = { mesh: scr, w, h: w * 0.5625 }; }   // 電子表版螢幕
   shelf(0.17, IZ + 0.55, 0.9, 2.4, Math.PI / 2);
   { const t = ctex(600, 760, (g, w, h) => { g.fillStyle = '#f4efe6'; g.fillRect(0, 0, w, h); const c = ['#e8dcc8', '#d9c6a6', '#cdb48c', '#e2d3bb', '#bfa27a']; c.forEach((col, i) => { g.fillStyle = col; g.beginPath(); const y0 = h * (0.25 + i * 0.13); g.moveTo(0, y0); g.bezierCurveTo(w * .3, y0 - 60, w * .6, y0 + 70, w, y0 - 20); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.globalAlpha = .55; g.fill(); g.globalAlpha = 1; }); g.strokeStyle = 'rgba(140,110,80,.25)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); });
     addBox(1.25, 1.6, 0.04, 0xf1ece4, 2.6, 1.75, IZ + 0.02, G); plane(1.2, 1.55, new T.MeshStandardMaterial({ map: t, roughness: .9 }), 2.6, 1.75, IZ + 0.045); }
@@ -159,19 +159,17 @@ window.buildFloor1 = function (ctx, G) {
     // 飲料冰櫃（照片）在吧檯前端
     shade(addBox(0.8, 0.95, 0.55, 0x2a2a2a, cx - 0.05, 0.475, CZ1 + 0.3, G)); plane(0.74, 0.5, basic(tex('fridge')), cx - 0.05, 0.62, CZ1 + 0.576); addBox(0.82, 0.04, 0.57, 0xeeeeee, cx - 0.05, 0.97, CZ1 + 0.3, G);
     // 吧檯後方：小冰箱、垃圾桶
-    shade(addBox(0.45, 0.85, 0.4, 0x1c1c1e, 4.68, 0.425, 2.95, G)); addBox(0.38, 0.6, 0.01, 0x88a6b8, 4.68, 0.5, 3.155, G);
-    const bin = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.6, 20), std(0x9a9a9a, .3, .8)); bin.position.set(5.12, 0.3, 2.95); shade(bin); G.add(bin); }
+    shade(addBox(0.38, 0.85, 0.45, 0x1c1c1e, 4.2, 0.425, 3.6, G)); addBox(0.01, 0.6, 0.38, 0x88a6b8, 4.0 + 0.395, 0.5, 3.6, G);
+    const bin = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.6, 20), std(0x9a9a9a, .3, .8)); bin.position.set(4.2, 0.3, 4.15); shade(bin); G.add(bin); }
   [[4.75, 3.65, 2.05], [4.95, 3.85, 2.2], [4.65, 3.95, 2.3]].forEach(([x, z, y]) => { const s2 = new T.Mesh(new T.SphereGeometry(0.11, 20, 14), new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3dd, emissiveIntensity: .9 })); s2.position.set(x, y, z); G.add(s2); addBox(0.005, H - y, 0.005, 0x111111, x, (H + y) / 2, z, G); });
-  // 圓形玻璃桌（吧檯旁）＋ 2 張椅子 ＋ 電腦
-  { const cx = 6.25, cz = 4.85;
+  // 圓形玻璃桌（冰櫃前、靠長桌區牆角）＋ 2 張椅子
+  { const cx = 4.85, cz = 6.85;
     const top = new T.Mesh(new T.CylinderGeometry(0.45, 0.45, 0.015, 48), new T.MeshStandardMaterial({ color: 0xd6ecf2, transparent: true, opacity: .3, roughness: .03, metalness: .1, depthWrite: false })); top.position.set(cx, 0.74, cz); G.add(top);
     const chrome = std(0xd4d4d4, .15, .95), up = new T.Vector3(0, 1, 0);
     for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, fx = Math.cos(a) * 0.3, fz = Math.sin(a) * 0.3, len = Math.hypot(0.6, 0.73);
       const l = new T.Mesh(new T.CylinderGeometry(0.011, 0.011, len, 8), chrome); l.position.set(cx, 0.365, cz); l.quaternion.setFromUnitVectors(up, new T.Vector3(-fx * 2, 0.73, -fz * 2).normalize()); G.add(l); }
-    addBox(0.025, 0.29, 0.48, 0x16191d, cx - 0.18, 1.04, cz, G); addBox(0.005, 0.25, 0.44, 0x2a4a68, cx - 0.166, 1.04, cz, G);
-    addBox(0.03, 0.16, 0.04, 0x2a2a2a, cx - 0.2, 0.82, cz, G); addBox(0.14, 0.01, 0.2, 0x2a2a2a, cx - 0.2, 0.752, cz, G);
-    addBox(0.13, 0.015, 0.4, 0x202020, cx + 0.12, 0.755, cz, G);
-    chair(cx, cz - 0.62, 0); chair(cx, cz + 0.62, Math.PI); }
+    addBox(0.32, 0.015, 0.22, 0x202020, cx, 0.755, cz - 0.1, G); addBox(0.3, 0.004, 0.2, 0x2a4a68, cx, 0.765, cz - 0.1, G);
+    chair(cx - 0.6, cz, Math.PI / 2); chair(cx + 0.6, cz, -Math.PI / 2); }
   // 洽談桌 ×2：桌子一端靠東牆（電視下方），椅子分坐兩側
   const oak = new T.MeshStandardMaterial({ roughness: .6, map: ctex(512, 256, (g, w, h) => { g.fillStyle = '#ddbd8c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 110; i++) { g.strokeStyle = `rgba(${165 + Math.random() * 30},${125 + Math.random() * 25},${80 + Math.random() * 20},.16)`; g.lineWidth = .6 + Math.random() * 2; g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 5, w * .6, y - 5, w, y + 2); g.stroke(); } }) });
   const acr = new T.MeshStandardMaterial({ color: 0xe8f2f5, transparent: true, opacity: .25, roughness: .05 });
@@ -192,7 +190,7 @@ window.buildFloor1 = function (ctx, G) {
   { const PZ = 4.8; for (let i = 0; i < 5; i++) shade(addBox(0.05, 1.85, 0.05, std(0xd8c4a4, .6), 7.55 + i * 0.12, 0.925, PZ, G));
     shade(addBox(1.35, 1.85, 0.06, std(0xf4f2ee, .7), 8.85, 0.925, PZ, G)); addBox(1.4, 0.05, 0.08, std(0xd8c4a4, .6), 8.85, 1.86, PZ, G); }
   // 購屋立牌（西牆、樓梯口旁）
-  { const g = new T.Group(); g.position.set(IW + 0.25, 0, 2.4); g.rotation.y = Math.PI / 2 - 0.25; G.add(g);
+  { const g = new T.Group(); g.position.set(IW + 0.25, 0, 2.95); g.rotation.y = Math.PI / 2 - 0.35; G.add(g);
     const p = plane(0.62, 1.75, basic(tex('buy_sign')), 0, 0.95, 0, 0, g); p.rotation.x = -0.06;
     [-1, 1].forEach(s => { const l = addBox(0.012, 1.9, 0.012, 0x888888, s * 0.3, 0.95, -0.08, g); l.rotation.z = s * 0.12; }); }
   // 牆上曲線燈（內側區前段西牆）
@@ -211,43 +209,89 @@ window.buildFloor1 = function (ctx, G) {
     addBox(W - SX1, 0.04, 2.5, 0x1a1714, (SX1 + W) / 2, -3.5, 1.25, G);
     { const r = addBox(SX1 - SX0 + 0.3, 0.04, 0.04, std(0x8f7a5e, .5, .3), (SX0 + SX1) / 2, -1.05, 0.1, G); r.rotation.z = -Math.atan2(drop * n1, SX1 - SX0); }
     plane(W - SX1, 1.0, glass, (SX1 + W) / 2, 0.5, 2.5); addBox(W - SX1, 0.03, 0.05, frameM, (SX1 + W) / 2, 1.0, 2.5, G);
-    // 娃娃屋（房型模型）櫃：在樓梯前面
-    const cab = std(0xd6c2a2, .6), cx0 = 5.35, cx1 = 8.42;
-    shade(addBox(cx1 - cx0, 0.95, 0.38, cab, (cx0 + cx1) / 2, 0.475, 1.44, G)); shade(addBox(0.38, 0.95, 1.25, cab, cx1 - 0.19, 0.475, 1.875, G));
-    addBox(cx1 - cx0 + 0.04, 0.03, 0.42, std(0xb89a72, .5), (cx0 + cx1) / 2, 0.965, 1.44, G); addBox(0.42, 0.03, 1.29, std(0xb89a72, .5), cx1 - 0.19, 0.965, 1.875, G);
-    const acrylic = new T.MeshStandardMaterial({ color: 0xf2f7f9, transparent: true, opacity: .18, roughness: .05, depthWrite: false });
-    const mdl = std(0xf7f4ee, .7), mdl2 = std(0xd9c6a8, .7);
-    const box = (x, z) => { addBox(0.34, 0.2, 0.3, acrylic, x, 1.08, z, G); for (let k = 0; k < 5; k++) addBox(0.04 + Math.random() * 0.08, 0.04 + Math.random() * 0.05, 0.04 + Math.random() * 0.08, Math.random() < .6 ? mdl : mdl2, x + (Math.random() - .5) * .2, 1.0, z + (Math.random() - .5) * .18, G); addBox(0.3, 0.01, 0.26, std(0xffffff, .9), x, 0.985, z, G); };
-    for (let x = cx0 + 0.25; x < cx1 - 0.4; x += 0.42) box(x, 1.44); [1.75, 2.15].forEach(z => box(cx1 - 0.19, z));
+    out.dollhouse = buildDollhouses();
+  }
+
+  /* ---------- 娃娃屋區：樓梯 L 型矮牆＋卡在 L 型缺口的一橫展示櫃，上放三戶 1:18 房型模型 ----------
+     模型的地坪是房型彩色平面圖（assets/dh/p2/p3/p4.jpg），牆依平面圖的實牆位置做成透明壓克力＋黑色頂蓋，
+     家具做成立體塊，頂面貼平面圖上該家具的圖。 */
+  function buildDollhouses() {
+    const panel = beigeMat.clone(); panel.map = beige.clone(); panel.map.needsUpdate = true; panel.map.repeat.set(4, 1);
+    const oakT = ctex(512, 128, (g, w, h) => { g.fillStyle = '#e3cfb0'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${175 + Math.random() * 30},${140 + Math.random() * 25},${100 + Math.random() * 20},.25)`; g.fillRect(0, Math.random() * h, w, .6 + Math.random() * 1.4); } });
+    oakT.wrapS = oakT.wrapT = T.RepeatWrapping; oakT.repeat.set(3, 1);
+    const oakM = new T.MeshStandardMaterial({ map: oakT, roughness: .55 });
+    const gloss = new T.MeshStandardMaterial({ color: 0x0b0b0c, roughness: .08, metalness: .35 });
+    // L 型矮牆（沿樓梯橫段＋縱段），高 1.05，橡木壓頂，上面一排綠葉植栽
+    shade(addBox(3.46, 1.05, 0.12, panel, 6.73, 0.525, 1.26, G)); addBox(3.52, 0.04, 0.18, oakM, 6.73, 1.07, 1.26, G);
+    shade(addBox(0.12, 1.05, 1.36, panel, 8.46, 0.525, 1.88, G)); addBox(0.18, 0.04, 1.42, oakM, 8.46, 1.07, 1.88, G);
+    { const leaf = new T.SphereGeometry(1, 8, 6), n = 520, im = new T.InstancedMesh(leaf, new T.MeshStandardMaterial({ color: 0x6f9a4a, roughness: .7 }), n), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), S = new T.Vector3(0.07, 0.006, 0.035);
+      for (let i = 0; i < n; i++) { E.set(Math.random() * 1.2 - .9, Math.random() * 6.28, Math.random() * .6 - .3); Q.setFromEuler(E); P.set(5.1 + Math.random() * 3.3, 1.1 + Math.random() * 0.22, 1.2 + Math.random() * 0.12); M.compose(P, Q, S); im.setMatrixAt(i, M); }
+      G.add(im); }
+    // 一橫展示櫃：米色面板櫃身、橡木框、黑色鏡面檯面
+    const X0 = 5.6, X1 = 8.4, Z0 = 1.33, Z1 = 2.06, TH = 0.86;
+    shade(addBox(X1 - X0, TH - 0.04, Z1 - Z0, panel, (X0 + X1) / 2, (TH - 0.04) / 2, (Z0 + Z1) / 2, G));
+    addBox(X1 - X0, 0.025, Z1 - Z0, gloss, (X0 + X1) / 2, TH - 0.0125, (Z0 + Z1) / 2, G);
+    [[X1 - X0 + 0.04, 0.07, (X0 + X1) / 2, Z1 + 0.01], [X1 - X0 + 0.04, 0.07, (X0 + X1) / 2, Z0 - 0.01]].forEach(([w, d, x, z]) => addBox(w, 0.06, d, oakM, x, TH + 0.005, z, G));
+    [X0 - 0.01, X1 + 0.01].forEach(x => addBox(0.07, 0.06, Z1 - Z0, oakM, x, TH + 0.005, (Z0 + Z1) / 2, G));
     const warn = ctex(256, 64, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#c0392b'; g.font = `700 ${h * .6}px ${FONT}`; g.textAlign = 'center'; g.fillText('小心階梯', w / 2, h * .72); });
-    plane(0.4, 0.1, new T.MeshBasicMaterial({ map: warn }), cx0 + 0.22, 0.85, 1.255, 0);
+    plane(0.4, 0.1, new T.MeshBasicMaterial({ map: warn }), 5.3, 0.85, 1.325, 0);
+    const holder = new T.Group(); holder.position.set(0, TH, 0); G.add(holder);
+    const SC = 1 / 15, WH = 1.4 * SC;   // 1:15，牆做半高讓人看得到室內
+    const acr = new T.MeshStandardMaterial({ color: 0xeaf3f6, transparent: true, opacity: .22, roughness: .04, metalness: .1, depthWrite: false });
+    const capM = std(0x111111, .5);
+    const COL = { bed: 0xe2ded6, ward: 0xd9d3c8, sofa: 0x3a4152, coffee: 0xf2f2f0, table: 0xf0eeea, kitchen: 0xf5f3ef, fridge: 0xd5d6d6, van: 0xf7f7f5, wc: 0xfbfbfb, desk: 0xe8e0d2, cab: 0xe6e0d6 };
+    const slots = [['p4', 6.18], ['p3', 7.0], ['p2', 7.84]];
+    const merge = geos => { let n = 0; geos.forEach(g => n += g.attributes.position.count); const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0;
+      geos.forEach(g => { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; g.dispose(); });
+      const m = new T.BufferGeometry(); m.setAttribute('position', new T.BufferAttribute(pos, 3)); m.setAttribute('normal', new T.BufferAttribute(nor, 3)); return m; };
+    const boxAt = (w, h, d, x, y, z) => { const g = new T.BoxGeometry(w, h, d).toNonIndexed(); g.translate(x, y, z); return g; };
+    fetch('assets/dh/dh.json').then(r => r.json()).then(DH => {
+      slots.forEach(([k, cx]) => {
+        const u = DH[k], w = u.w * SC, d = u.d * SC, g = new T.Group(); g.position.set(cx, 0, (Z0 + Z1) / 2); holder.add(g);
+        const map = photo('assets/dh/' + k + '.jpg');
+        addBox(w + 0.03, 0.012, d + 0.03, gloss, 0, 0.006, 0, g);
+        const fl = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ map, color: 0xb9b6b0, roughness: .9 })); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.0125; g.add(fl);
+        const P = (fx, fy) => [(fx - 0.5) * w, (fy - 0.5) * d];
+        const wg = [], cg = [];
+        u.walls.forEach(([a, b, c, e]) => { const [x0, z0] = P(a, b), [x1, z1] = P(c, e), ww = Math.max(0.003, x1 - x0), dd = Math.max(0.003, z1 - z0);
+          wg.push(boxAt(ww, WH, dd, (x0 + x1) / 2, 0.0125 + WH / 2, (z0 + z1) / 2)); cg.push(boxAt(ww, 0.004, dd, (x0 + x1) / 2, 0.0125 + WH + 0.002, (z0 + z1) / 2)); });
+        if (wg.length) { g.add(new T.Mesh(merge(wg), acr)); const cm2 = new T.Mesh(merge(cg), capM); cm2.castShadow = true; g.add(cm2); }
+        const topM = new T.MeshStandardMaterial({ map, color: 0xc4c1bb, roughness: .85 });
+        u.furn.forEach(([a, b, c, e, hh, kind]) => { const [x0, z0] = P(a, b), [x1, z1] = P(c, e), h = Math.max(0.004, Math.min(hh, 1.45) * SC);
+          const geo = new T.BoxGeometry(x1 - x0, h, z1 - z0), uv = geo.attributes.uv;
+          for (let i = 8; i < 12; i++) uv.setXY(i, a + uv.getX(i) * (c - a), 1 - (b + (1 - uv.getY(i)) * (e - b)));
+          const side = std(COL[kind] || 0xeeeeee, kind === 'sofa' ? .9 : .6);
+          const m = new T.Mesh(geo, [side, side, topM, side, side, side]); m.position.set((x0 + x1) / 2, 0.0125 + h / 2, (z0 + z1) / 2); m.castShadow = true; g.add(m); });
+      });
+    }).catch(() => {});
+    return holder;
   }
 
   /* ---------- 走動限制 ---------- */
   out.obst = [
-    [0, IW, 0, IZ], [IW, 5.2, IZ - 0.1, IZ + 0.05],      // 未繪製區、長桌區內側牆
+    [0, IW, 0, IZ], [IW, 4.6, IZ - 0.1, IZ + 0.05],      // 未繪製區、長桌區內側牆
     [0, TL + 0.3, TZ - 1.0, TZ + 1.0],                     // 深色長桌＋椅
     [0, 0.45, IZ, D],                                      // 西牆電視、書櫃
     [0.85, DX0 - 0.1, D - 0.52, D],                        // 聖誕紅植栽
-    [5.2, 5.8, 6.8, 7.6],                                  // 柱
+    [4.6, 5.2, IZ - 0.4, IZ + 0.4],                        // 柱
     [8.35, W, D - 1.75, D - 0.45],                         // 聖誕樹
     [7.6, 8.2, D - 2.25, D - 1.75],                        // 活動立牌
     [CX0, CX1, CZ0, CZ1 + 0.6],                            // 吧檯＋冰櫃
-    [4.45, 5.3, 2.75, CZ0],                                // 小冰箱、垃圾桶
-    [5.75, 6.75, 4.0, 5.7],                                // 圓形玻璃桌＋椅
+    [4.0, 4.4, 3.3, 4.35],                                 // 小冰箱、垃圾桶（吧檯西側）
+    [4.0, 5.75, 6.3, 7.4],                                 // 圓形玻璃桌＋椅
     [TX0 - 0.55, W, 5.15, 6.85],                           // 洽談桌 1
     [7.5, W, 4.7, 4.9],                                    // 隔屏
     [TX0 - 0.55, W, 2.75, 4.45],                           // 洽談桌 2
-    [IW, IW + 0.5, 2.1, 2.75],                             // 購屋立牌
+    [IW, IW + 0.45, 2.65, 3.25],                             // 購屋立牌
     [5.0, W, 0, 1.25],                                     // 樓梯（橫段）
-    [5.3, 8.45, 1.2, 1.66],                                // 娃娃屋櫃
-    [8.0, W, 1.2, 2.6]                                     // 樓梯（縱段）＋櫃
+    [5.0, 8.55, 1.15, 2.1],                               // 樓梯矮牆＋娃娃屋櫃
+    [8.4, W, 1.2, 2.6]                                     // 樓梯（縱段）
   ];
   out.mini = `<path d="M0 ${IZ} H${IW} V0 H${W} V${D} H0 Z" fill="#efe9de" stroke="#3a352d" stroke-width=".14"/>` +
     `<line x1="0" y1="${D}" x2="${DX0}" y2="${D}" stroke="#7fb6cf" stroke-width=".25"/><rect x="${DX0}" y="${D - .15}" width="${DX1 - DX0}" height=".3" fill="#b0904f"/>` +
-    `<rect x="0" y="${TZ - .5}" width="${TL}" height="1" fill="#3a3532"/><circle cx="8.95" cy="${D - 1.1}" r=".55" fill="#2f6b3a"/><rect x="5.2" y="6.8" width=".6" height=".8" fill="#d2b48c"/>` +
-    `<circle cx="6.25" cy="4.85" r=".45" fill="#cfe7ef"/><rect x="${CX0}" y="${CZ0}" width="${CX1 - CX0}" height="${CZ1 - CZ0 + .6}" fill="#ddd"/>` +
+    `<rect x="0" y="${TZ - .5}" width="${TL}" height="1" fill="#3a3532"/><circle cx="8.95" cy="${D - 1.1}" r=".55" fill="#2f6b3a"/><rect x="4.6" y="${IZ - .4}" width=".6" height=".8" fill="#d2b48c"/>` +
+    `<circle cx="4.85" cy="6.85" r=".45" fill="#cfe7ef"/><rect x="${CX0}" y="${CZ0}" width="${CX1 - CX0}" height="${CZ1 - CZ0 + .6}" fill="#ddd"/>` +
     `<rect x="${TX0}" y="5.58" width="1.45" height=".85" fill="#d8b47e"/><rect x="${TX0}" y="3.18" width="1.45" height=".85" fill="#d8b47e"/><rect x="7.5" y="4.75" width="2.1" height=".1" fill="#bbb"/>` +
-    `<path d="M5 .05 H${W} V2.5 H8.45 V1.2 H5 Z" fill="#cfcac2"/><path d="M5.35 1.44 H8.23 V2.5" fill="none" stroke="#c9b28e" stroke-width=".38"/>`;
+    `<path d="M5 .05 H${W} V2.5 H8.45 V1.2 H5 Z" fill="#cfcac2"/><path d="M5 1.26 H8.46 V2.5" fill="none" stroke="#d6c2a2" stroke-width=".14"/><rect x="5.6" y="1.33" width="2.8" height=".73" fill="#2a2724"/><rect x="5.85" y="1.38" width=".67" height=".63" fill="#efe9de"/><rect x="6.65" y="1.38" width=".71" height=".63" fill="#efe9de"/><rect x="7.52" y="1.38" width=".65" height=".63" fill="#efe9de"/>`;
   return out;
 };

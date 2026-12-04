@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+
+<head>
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="">
+  <meta name="author" content="">
+  <title>萬象の丘</title>
+
+  <!-- Bootstrap core CSS -->
+  <link href="../vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Noto+Sans+TC:wght@100..900&display=swap" rel="stylesheet">
+  <link href="../css/custom.css" rel="stylesheet">
+  <link href="../css/index.css" rel="stylesheet">	
+
+</head>
+
+<body>
+
+<div id="page-content" style="background: #fff;">
+    <div class="coverall"></div>
+
+    <div class="links">
+        <div class="nt"><a href="a.html">願景の丘<hr><span class="en">VISION</span></a></div>
+        <div class="nt"><a href="b.html">地段の丘<hr><span class="en">PRIME</span></a></div>
+        <div class="nt"><a href="c.html">品牌の丘<hr><span class="en">LEAD</span></a></div>
+        <div class="nt"><a href="d.html">美學の丘<hr><span class="en">ART</span></a></div>
+        <div class="nt"><a href="e.html">精工の丘<hr><span class="en">NICETY</span></a></div>
+        <div class="nt"><a href="f.html">展望の丘<hr><span class="en">SHARE</span></a></div>
+    </div>
+
+    <div class="logo"></div>
+
+    <div class="bg1">
+      <video width="1920" height="1080" autoplay loop muted>
+        <source src="../img/index/mv.mp4" type="video/mp4" />
+      </video>
+    </div>
+
+    <div class="bg2">
+      <video width="1920" height="1080" autoplay loop muted>
+        <source src="../img/index/mv2.mp4" type="video/mp4" />
+      </video>
+    </div>
+
+</div>
+
+
+  <!-- Bootstrap core JavaScript -->
+  <script src="../vendor/jquery/jquery.min.js"></script>
+  <script src="../vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  
+	
+  <script>
+    $(document).ready(function () {
+        /*! Fades in whole page on load */
+        $('.coverall').fadeOut(1000, function () {
+          $('.coverall').css({ display: "none" });
+        });
+        setTimeout(function () {
+          $('body').addClass("nav-open");
+        }, 1000);
+      });
+
+      $('.links .nt a').click(function (e) {
+        e.preventDefault();
+        newLocation = this.href;
+        $('.coverall').fadeIn(1000, newpage);
+      });
+      function newpage() {
+        window.location = newLocation;
+      }
+  </script>
+
+  <script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelector('.bg1 video').playbackRate = 1.25;
+});
+</script>
+
+</body>
+
+</html>

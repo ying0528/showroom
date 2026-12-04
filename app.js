@@ -430,12 +430,12 @@ const f1Group = new T.Group(); f1Group.position.set(5.3 - 9.6, F1Y, 0); scene.ad
 const F1 = window.buildFloor1 ? window.buildFloor1({ T, addBox, std, ctex, photo, shade, rrect, FONT, SERIF }, f1Group) : null;
 // 1F 展示區（看不見的範圍）：[x0, x1, z0, z1]，順序對應 content.js 的 spotsF1
 const ZONES_F1 = [
-  [0, 5.2, 7.2, 12],        // 深色長桌區
-  [5.8, 9.6, 8.0, 12],      // 入口・聖誕活動
-  [4.0, 6.9, 2.8, 7.2],     // 吧檯・門鎖樣品（含圓形玻璃桌）
-  [6.9, 9.6, 2.6, 7.2],     // 洽談桌
+  [0, 4.6, 7.8, 12],        // 深色長桌區（電子表版螢幕）
+  [5.2, 9.6, 8.2, 12],      // 入口・聖誕活動
+  [4.0, 6.9, 3.3, 7.8],     // 吧檯・門鎖樣品（含圓形玻璃桌）
+  [6.9, 9.6, 2.6, 8.2],     // 洽談桌
   [5.0, 9.6, 0, 2.6],       // 娃娃屋（房型模型）
-  [4.0, 5.0, 1.6, 2.8]      // 購屋立牌
+  [4.0, 4.9, 2.2, 3.3]      // 購屋立牌
 ];
 const SPOTS_F1 = ZONES_F1.map((z, i) => Object.assign({ zone: z }, (CFG.spotsF1 || [])[i] || { title: '展示區', lines: [''] }));
 const FLOORS = {
@@ -546,7 +546,7 @@ const sph = new T.Spherical(), off = new T.Vector3();
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea')) return;
   const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'q', 'e'].includes(k)) { keys[k] = true; e.preventDefault(); }
-  if (k === 'escape') { if (cam.mode === 'sand') exitSand(); else closeDialog(); }
+  if (k === 'escape') { if (cam.mode === 'sand') exitSand(); else if (cam.mode === 'ek') exitEK(); else closeDialog(); }
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -599,6 +599,8 @@ function tapAt(cx, cy) {
     if (hb) { pressBtn(hb.object.userData.btn); return; }
     if (cam.mode === 'sand') { const h = ray.intersectObjects(SAND.lmMeshes, false)[0]; if (h) focusLandmark(h.object.userData.lm); return; }
   }
+  if (cam.mode === 'ek') return;
+  if (FL.id === 'f1' && F1 && F1.ekScreen) { const h = ray.intersectObject(F1.ekScreen.mesh)[0]; if (h && h.distance < 7) { enterEK(); return; } }
   const hit = ray.intersectObjects(FL.floors, false)[0], st = ray.intersectObjects(FL.stairMeshes || [], false)[0];
   if (onB1) { const tbl = ray.intersectObject(SAND.plate)[0]; if (tbl && (!hit || tbl.distance < hit.distance) && (!st || tbl.distance < st.distance)) { enterSand(false); return; } }
   // 點樓梯：走到樓梯口後自動上／下樓
@@ -620,6 +622,34 @@ if (stick) {
   const end = () => { joy = null; knob.style.transform = ''; }; stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
 }
 function moveJoy(e) { const r = stick.getBoundingClientRect(), R0 = r.width / 2; let x = e.clientX - r.left - R0, y = e.clientY - r.top - R0; const L = Math.hypot(x, y); if (L > R0) { x *= R0 / L; y *= R0 / L; } joy.x = x / R0; joy.y = y / R0; knob.style.transform = `translate(${x}px,${y}px)`; path = null; marker.visible = false; }
+
+/* ================= 電子表版：長桌區電視螢幕直接操作 =================
+   鏡頭移到螢幕正前方，再把表版網頁（ek/）疊在螢幕的位置上，大小跟著螢幕走，不另開網頁。 */
+const ekWrap = $('ekwrap'), ekFrame = $('ekf'), ekBtn = $('ekbtn');
+const ek = { fly: null, pos: new T.Vector3(), tgt: new T.Vector3() };
+const _v = new T.Vector3();
+function enterEK() {
+  if (FL.id !== 'f1' || !F1 || !F1.ekScreen || cam.mode === 'ek' || switching) return;
+  dismiss(); path = null; marker.visible = false; cam.mode = 'ek'; document.body.classList.add('ek');
+  const s = F1.ekScreen, m = s.mesh; m.updateWorldMatrix(true, false);
+  const c = new T.Vector3().setFromMatrixPosition(m.matrixWorld), n = new T.Vector3(0, 0, 1).transformDirection(m.matrixWorld);
+  const tv = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.w / 2 / (tv * camera.aspect * 0.86), s.h / 2 / (tv * 0.78));
+  const dir = new T.Vector3(); camera.getWorldDirection(dir);
+  ek.fly = { t: 0, dur: reduce ? 0.01 : 1.1, p0: camera.position.clone(), t0: camera.position.clone().add(dir), p1: c.clone().addScaledVector(n, dist), t1: c };
+  if (!ekFrame.getAttribute('src')) ekFrame.src = 'ek/page/index.html';
+}
+function exitEK() {
+  if (cam.mode !== 'ek') return;
+  cam.mode = 'walk'; ek.fly = null; ekWrap.hidden = true; document.body.classList.remove('ek');
+  if (F1 && F1.ekScreen) { const m = F1.ekScreen.mesh, c = new T.Vector3().setFromMatrixPosition(m.matrixWorld), o = FL.group.position; cam.yaw = cam.yawT = Math.atan2(c.x - o.x - avatar.position.x, c.z - o.z - avatar.position.z); cam.pitch = cam.pitchT = -0.05; }
+}
+function placeEK() {
+  const s = F1.ekScreen, m = s.mesh; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const r = canvas.getBoundingClientRect();
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { _v.set(a * s.w / 2, b * s.h / 2, 0).applyMatrix4(m.matrixWorld).project(camera); const px = r.left + (_v.x + 1) / 2 * r.width, py = r.top + (1 - _v.y) / 2 * r.height; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+  ekWrap.style.transform = `translate(${x0.toFixed(1)}px,${y0.toFixed(1)}px) scale(${((x1 - x0) / 1920).toFixed(4)},${((y1 - y0) / 1080).toFixed(4)})`;
+  if (ekWrap.hidden) ekWrap.hidden = false;
+}
+ekBtn.addEventListener('click', enterEK); $('ekexit').addEventListener('click', exitEK);
 
 /* ================= 沙盤模式 ================= */
 const sandUI = $('sandui'), sinfo = $('sinfo');
@@ -760,7 +790,7 @@ function buildMini() {
   o += `<g id="mine"><circle r=".3" fill="#b0904f" stroke="#fff" stroke-width=".08"/><path d="M0 .65 L-.22 .32 L.22 .32Z" fill="#b0904f"/></g>`;
   mini.innerHTML = o;
 }
-mini.addEventListener('click', e => { if (frozen) return; const pt = mini.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = mini.getScreenCTM(); if (!m) return; const q = pt.matrixTransform(m.inverse()); exitSand(); walkTo(q.x, q.y); });
+mini.addEventListener('click', e => { if (frozen) return; exitEK(); const pt = mini.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = mini.getScreenCTM(); if (!m) return; const q = pt.matrixTransform(m.inverse()); exitSand(); walkTo(q.x, q.y); });
 
 /* ================= 換樓層 ================= */
 let toastT = 0, zoneT = 0; const callSub = $('callsub');
@@ -777,6 +807,7 @@ function setFloor(id) {
   stairBtn.textContent = FL.stair.label; stairBtn.hidden = true; zoneT = 0;
 }
 function goFloor(id, at) {
+  exitEK();
   if (switching || !FLOORS[id] || (FL.id === id && !at)) return;
   switching = true; frozen = true; dismiss(); exitSand();
   fade.classList.add('on');
@@ -849,7 +880,7 @@ function step() {
   requestAnimationFrame(step);
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   let mx = 0, mz = 0, follow = false;
-  if (!frozen && cam.mode !== 'sand') {
+  if (!frozen && cam.mode !== 'sand' && cam.mode !== 'ek') {
     // 方向鍵／WASD 只負責走路（上下前後、左右橫移），視角不動；Q／E 轉頭
     const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
     const r = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
@@ -899,7 +930,7 @@ function step() {
   cam.yaw = angLerp(cam.yaw, cam.yawT, Math.min(1, dt * 12)); cam.pitch += (cam.pitchT - cam.pitch) * Math.min(1, dt * 12);
   if (Math.abs(fovZoomT - fovZoom) > 0.0005) { fovZoom += (fovZoomT - fovZoom) * Math.min(1, dt * 8); resize(); }
   if (cur && Math.hypot(guide.position.x - avatar.position.x, guide.position.z - avatar.position.z) > 3.0) dismiss();
-  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + FL.spots[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; }
+  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + FL.spots[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; const se = FL.id === 'f1' && zi === 0 && cam.mode === 'walk'; if (ekBtn.hidden === se) ekBtn.hidden = !se; }
   if (guide.visible) {
     const ud = guide.userData, B = ud.base;
     if (cur) { ud.appear = Math.min(1, (ud.appear || 0) + dt * 2.2); const a = ud.appear, s = reduce ? 1 : 1 + Math.sin(a * Math.PI) * 0.18 * (1 - a); guide.scale.setScalar(Math.max(0.001, a * s * B)); }
@@ -916,6 +947,11 @@ function step() {
     camTarget.lerp(tmp.set(ROOM.w / 2, 0.5, ROOM.d / 2), 0.08);
     camera.position.set(camTarget.x + cam.oDist * Math.sin(cam.oPitch) * Math.sin(cam.oYaw), camTarget.y + cam.oDist * Math.cos(cam.oPitch), camTarget.z + cam.oDist * Math.sin(cam.oPitch) * Math.cos(cam.oYaw));
     camera.lookAt(camTarget);
+  } else if (cam.mode === 'ek') {
+    const f = ek.fly;
+    if (f) { f.t = Math.min(1, f.t + dt / f.dur); const e = f.t < .5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2; ek.pos.lerpVectors(f.p0, f.p1, e); ek.tgt.lerpVectors(f.t0, f.t1, e); if (f.t >= 1) ek.fly = null; }
+    camera.position.copy(ek.pos); camera.lookAt(ek.tgt); camera.updateMatrixWorld();
+    if (!ek.fly) placeEK();
   } else if (cam.mode === 'sand') {
     const f = sandCam.fly;
     if (f) { f.t = Math.min(1, f.t + dt / f.dur); const e = f.t < .5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2; sandCam.pos.lerpVectors(f.p0, f.p1, e); sandCam.tgt.lerpVectors(f.t0, f.t1, e); if (f.t >= 1) sandCam.fly = null; }
@@ -935,5 +971,5 @@ camTarget.set(START.x, EYE, START.z); let bob = 0;
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;
 document.body.classList.add('ready');
 requestAnimationFrame(step);
-window.__showroom = { cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
+window.__showroom = { enterEK, exitEK, cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
 })();

@@ -1,0 +1,154 @@
+.sky {
+	height: 100%;
+	background: transparent;
+	position: relative;
+	overflow: hidden;
+	-webkit-animation: sky_background 50s ease-out infinite;
+	-moz-animation: sky_background 50s ease-out infinite;
+	-o-animation: sky_background 50s ease-out infinite;
+	-webkit-transform: translate3d(0, 0, 0);
+	-moz-transform: translate3d(0, 0, 0);
+	-o-transform: translate3d(0, 0, 0);
+	width: 100%;
+	z-index: 3;
+	display: block;
+	top: 0px;
+	opacity: .5;
+    filter: alpha(opacity=80); /* For IE8 and earlier */
+	mix-blend-mode: screen;
+}
+
+.sky2 {
+	height: 100%;
+	background: transparent;
+	position: absolute;
+	overflow: hidden;
+	-webkit-animation: sky_background 50s ease-out infinite;
+	-moz-animation: sky_background 50s ease-out infinite;
+	-o-animation: sky_background 50s ease-out infinite;
+	-webkit-transform: translate3d(0, 0, 0);
+	-moz-transform: translate3d(0, 0, 0);
+	-o-transform: translate3d(0, 0, 0);
+	width: 100%;
+	z-index: 4;
+	display: block;
+	top: 0;
+	opacity: .8;
+    filter: alpha(opacity=80); /* For IE8 and earlier */
+	mix-blend-mode: overlay;
+}
+
+
+
+.clouds_one {
+	position: absolute;
+	left: 0;
+	top: -50%;
+	height: 100%;
+	width: 300%;
+	-webkit-animation: cloud_one 400s linear infinite;
+	-moz-animation: cloud_one 400s linear infinite;
+	-o-animation: cloud_one 400s linear infinite;
+	-webkit-transform: translate3d(0, 0, 0);
+	-moz-transform: translate3d(0, 0, 0);
+	-o-transform: translate3d(0, 0, 0);
+	background-image: url(../img/d/cloud_one.png);
+	background-repeat: repeat-x;
+	background-position:center center;
+}
+
+.clouds_two {
+	position: absolute;
+	left: 0;
+	top: -30%;
+	height: 100%;
+	width: 300%;
+	-webkit-animation: cloud_two 300s linear infinite;
+	-moz-animation: cloud_two 300s linear infinite;
+	-o-animation: cloud_two 300s linear infinite;
+	-webkit-transform: translate3d(0, 0, 0);
+	-moz-transform: translate3d(0, 0, 0);
+	-o-transform: translate3d(0, 0, 0);
+	background-image: url(../img/d/cloud_two.png);
+	background-repeat: repeat-x;
+	background-position:center center;
+}
+
+.clouds_three {
+	position: absolute;
+	left: 0;
+	top: -15%;
+	height: 100%;
+	width: 300%;
+	-webkit-animation: cloud_three 500s linear infinite;
+	-moz-animation: cloud_three 500s linear infinite;
+	-o-animation: cloud_three 500s linear infinite;
+	-webkit-transform: translate3d(0, 0, 0);
+	-moz-transform: translate3d(0, 0, 0);
+	-o-transform: translate3d(0, 0, 0);
+	background-image: url(../img/d/cloud_three.png);
+	background-repeat: repeat-x;
+	background-position:center center;
+}
+
+
+
+
+
+@-webkit-keyframes cloud_one {
+  0% {
+    left: 0
+  }
+  100% {
+    left: -200%
+  }
+}
+
+@-webkit-keyframes cloud_two {
+  0% {
+    left: 0
+  }
+  100% {
+    left: -200%
+  }
+}
+
+@-webkit-keyframes cloud_three {
+  0% {
+    left: 0
+  }
+  100% {
+    left: -200%
+  }
+}
+
+
+
+
+
+@-moz-keyframes cloud_one {
+  0% {
+    left: 0
+  }
+  100% {
+    left: -200%
+  }
+}
+
+@-moz-keyframes cloud_two {
+  0% {
+    left: 0
+  }
+  100% {
+    left: -200%
+  }
+}
+
+@-moz-keyframes cloud_three {
+  0% {
+    left: 0
+  }
+  100% {
+    left: -200%
+  }
+}

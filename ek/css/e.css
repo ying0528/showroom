@@ -1,0 +1,131 @@
+@charset "UTF-8";
+/* CSS Document */
+
+.a1-2 {
+	background-color: #111;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.float-t3 {
+	position: absolute;
+	z-index: 9;
+	left: 80px;
+	top: 60px;
+	width: 500px;
+}
+
+.float-link {
+	position: absolute;
+	z-index: 9;
+	display: flex;
+	flex-direction: column;
+	text-shadow: 0px 0px 5px #FFFFFF;
+	filter: drop-shadow(0px 0px 5px #ffffff);
+}
+
+.lix-icon {
+	position: absolute;
+	z-index: 8;
+	width: 20px;
+	height: 20px;
+	display: block;
+	transform: scale(.8);
+	transition: all .3s cubic-bezier(0.68, -0.55, 0.265, 1.55); 
+}
+
+.lix-icon.x1, .lix-icon.x1a {
+	background-color: #222;
+}
+
+.lix-icon.x2 {
+	background-color: #7a6a56;
+	clip-path: circle(50% at 50% 50%);
+}
+
+.lix-icon.x3 {
+	background-color: #213468;
+	clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
+.lix-icon:hover, .lix-icon.active {
+	transform: scale(1.2);
+	background-color: #e96000;
+}
+
+.lix-link {
+	font-size: 18px;
+	font-weight: 400;
+	display: block;
+	padding: 5px 0;
+	-webkit-transition: all .2s ease 0s;
+	-moz-transition: all .2s ease 0s;
+	-ms-transition: all .2s ease 0s;
+	-o-transition: all .2s ease 0s;
+	transition: all .2s ease 0s;
+}
+
+.lix-link span {
+	display: inline-block;
+	font-weight: 700;
+	margin: 0 2px 0 0;
+}
+
+.lix-link.x1, .lix-link.x1a {
+	color: #222;
+}
+
+.lix-link.x2 {
+	color: #7a6a56;
+}
+
+.lix-link.x3 {
+	color: #213468;
+}
+
+.lix-link:hover, .lix-link.active {
+	color: #e96000;
+}
+
+.lix {
+	font-size: 26px;
+	font-weight: 800;
+	line-height: 1;
+	display: flex;
+	align-items: center;
+	margin: 0 0 15px 0;
+}
+
+.lix span {
+	width: 26px;
+	height: 26px;
+	display: inline-block;
+	margin: 0 20px 0 0;
+}
+
+.lix.x1 {
+	color: #222;
+}
+
+.lix.x1 span {
+	background-color: #222;
+}
+
+.lix.x2 {
+	color: #7a6a56;
+}
+
+.lix.x2 span {
+	background-color: #7a6a56;
+	clip-path: circle(50% at 50% 50%);
+}
+
+.lix.x3 {
+	color: #213468;
+}
+
+.lix.x3 span {
+	background-color: #213468;
+	clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}

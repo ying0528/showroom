@@ -38,3 +38,7 @@
 
 ## 銷售人員照片
 `assets/photo/sales_head.png`（3D 人物臉部，去背）與 `assets/photo/sales_face.png`（對話框圓形頭像）。換人時用同樣檔名覆蓋即可。
+
+## 電子表版（ek/）與娃娃屋（assets/dh/）
+- `ek/`：電子表版網頁（由表版壓縮檔整理，圖片與影片已壓縮），在 1F 長桌區電視上直接操作；入口是 `ek/page/index.html`。要更新表版內容，換掉 `ek/` 裡的檔案即可。
+- `assets/dh/`：三戶房型模型。`p2/p3/p4.jpg` 是房型彩色平面圖，`dh.json` 是依平面圖算出的實牆位置與家具塊（座標為 0–1 比例）。

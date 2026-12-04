@@ -1,0 +1,311 @@
+.form-control input {
+	-webkit-appearance: none;
+	appearance: none;
+	color: #3ca519 !important;
+	background-color: rgba(255, 255, 255, 1);
+
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+    /* display: none; <- Crashes Chrome on hover */
+    -webkit-appearance: none;
+    margin: 0; /* <-- Apparently some margin are still there even though it's hidden */
+}
+
+input[type=number] {
+    -moz-appearance:textfield; /* Firefox */
+}
+
+::-webkit-input-placeholder {
+	/* Chrome/Opera/Safari */
+	color: #3ca519 !important;
+}
+
+::-moz-placeholder {
+	/* Firefox 19+ */
+	color: #3ca519 !important;
+}
+
+:-ms-input-placeholder {
+	/* IE 10+ */
+	color: #3ca519 !important;
+}
+
+:-moz-placeholder {
+	/* Firefox 18- */
+	color: #3ca519 !important;
+}
+
+.form-control input {
+	-moz-appearance: none;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.form-control input:focus,
+.form-control textarea:focus,
+.form-control select:focus,
+.form-control:focus {
+	outline-style: none !important;
+	box-shadow: none !important;
+}
+
+.form-control {
+	border-radius: 0;
+	padding: .8rem 1rem;
+	font-size: 1.5rem;
+    font-weight: 600;
+	color: #3ca519 !important;
+    letter-spacing: 1px;
+	background-color: #fff;
+	border: none;
+	-moz-appearance: none;
+	-webkit-appearance: none;
+	appearance: none;
+    border-radius: 1.6rem;
+    width: 350px;
+    margin: 0 10px 0 0;
+    text-align: center;
+}
+
+.radio-box {
+  display: block;
+  position: relative;
+  padding-left: 35px;
+  margin: 0 20px 0 0;
+  cursor: pointer;
+  font-size: 20px;
+  font-weight: 500;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+.radio-box input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.checkmark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 25px;
+    width: 25px;
+    background-color: #fff;
+    border-radius: 50%;
+    transition: all 0.3s cubic-bezier(0.250, 0.460, 0.450, 0.940);
+  }
+
+/* On mouse-over, add a grey background color */
+.radio-box:hover input~.checkmark {
+    background-color: #ccc;
+}
+
+/* When the radio button is checked, add a blue background */
+.radio-box input:checked~.checkmark {
+    background-color: #3ca519;
+}
+
+/* Create the indicator (the dot/circle - hidden when not checked) */
+.checkmark:after {
+    content: "";
+    position: absolute;
+    visibility: none;
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.250, 0.460, 0.450, 0.940);
+}
+
+/* Show the indicator (dot/circle) when checked */
+.radio-box input:checked~.checkmark:after {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* Style the indicator (dot/circle) */
+.radio-box .checkmark:after {
+    top: 9px;
+    left: 9px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+}
+
+.form-frame {
+	width: 1820px;
+	height: 850px;
+	display: block;
+}
+
+.form-output {
+	width: 100%;
+	height: 850px;
+	padding: 0 0 30px 0;
+	background-color: #fff;
+	border-radius: 20px;
+	overflow: hidden;
+}
+
+.form-output-inner {
+	width: 100%;
+	height: 760px;
+	display: block;
+	overflow-x: hidden;
+	overflow-y: scroll;
+	padding: 0 50px;
+	box-sizing: border-box;
+}
+
+.form-text h1 {
+	font-size: 120px;
+	font-weight: 600;
+	color: #3ca519;
+	opacity: .25;
+	line-height: 1;
+	margin: 0 0 5px 0;
+	transform: scaleX(.75);
+	transform-origin: left;
+}
+
+.form-text h2 {
+	font-size: 35px;
+	font-weight: 600;
+	color: #3ca519;
+	margin: 0 0 50px 0;
+	letter-spacing: 2px;
+}
+
+.output-title {
+	font-size: 30px;
+	font-weight: 700;
+	letter-spacing: 3px;
+	line-height: 1;
+	color: #fff;
+	background-color: #3ca519;
+	text-align: center;
+	padding: 20px 0 20px 0;
+	margin: 0;
+}
+
+table.list {
+	margin: 30px 0;
+	width: 100%;
+	text-align: center;
+}
+
+table.list thead tr:first-child td {
+	background-color: #333;
+	color: #3ca519;
+	padding: 10px 0;
+	font-size: 22px;
+	font-weight: 700;
+}
+
+table.list thead tr:last-child td {
+	background-color: #999;
+	color: #fff;
+	font-size: 18px;
+	padding: 8px 0;
+	border-right: dotted 1px #fff;
+}
+
+table.list thead tr:last-child td:last-child {
+	border-right: none;
+}
+
+table.list tbody tr:nth-child(even) {
+	background-color: #f0f0f0;
+}
+
+table.list tbody tr td:first-child {
+	font-weight: 400;
+}
+
+table.list tbody tr td {
+	padding: 10px 0;
+	font-size: 19px;
+	color: #333;
+	font-weight: 600;
+	letter-spacing: 1px;
+	border-right: dotted 1px #ccc;
+}
+
+table.list tbody tr td:last-child {
+	border-right: none;
+}
+
+.tp1 {
+	padding: 0 50px;
+	text-align: left;
+	font-size: 22px;
+	line-height: 2;
+	font-weight: 500;
+	color: #333;
+}
+
+.tp1 h3 {
+	font-size: 22px;
+	font-weight: 500;
+	margin: 0 0 20px 0;
+}
+
+.tp1 .at {
+	font-size: 24px;
+	font-weight: 600;
+	display: block;
+	margin: 15px 0 10px 0;
+}
+
+.tp1 .red {
+	font-size: 38px;
+	display: inline-block;
+	padding: 0 8px;
+	color: #3ca519;
+	font-weight: 700;
+	letter-spacing: 1px;
+}
+
+.form-table {
+	width: 100%;
+}
+
+.form-table td {
+	line-height: 1;
+	font-size: 20px;
+	padding: 15px 0;
+	vertical-align: center;
+	color: #333;
+	font-weight: 500;
+}
+
+.form-table tr td:last-child {
+	display: flex;
+	align-items: center;
+}
+
+.btn-list .btn {
+	font-size: 22px;
+	font-weight: 600;
+	padding: 10px 0;
+	border-radius: 16px;
+}
+
+.inner-content.alt {
+    width: 1920px;
+    height: 965px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.inner-content.alt2 {
+    width: 1920px;
+    height: 1080px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}

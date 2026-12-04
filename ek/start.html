@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+
+<head>
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="">
+  <meta name="author" content="">
+  <title>萬象の丘</title>
+
+  <!-- Bootstrap core CSS -->
+  <link href="vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&display=swap" rel="stylesheet"> 
+  <link href="https://fonts.googleapis.com/css?family=Noto+Sans+TC:100,300,400,500,700,900|Noto+Serif+TC:200,300,400,500,600,700,900&display=swap&subset=chinese-traditional" rel="stylesheet">	
+  <link href="css/custom.css" rel="stylesheet">	
+
+</head>
+
+<body>
+
+<div id="container-all">
+    <div id="page-content">
+		  <iframe src="page/index.html" width="1920" height="1080" frameBorder="0"></iframe>
+    </div>
+</div> 
+
+  <!-- Bootstrap core JavaScript -->
+  <script src="vendor/jquery/jquery.min.js"></script>
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/fit.js"></script> 
+  <script>
+  // get element references
+  var foo = document.querySelector('#container-all');
+  var bar = document.querySelector('#page-content');
+
+  // fit bar into foo
+  // the third options argument is optional, see the README for defaults
+  // https://github.com/soulwire/fit.js
+  fit(bar, foo, {
+
+      // Alignment
+      hAlign: fit.CENTER, // or fit.LEFT, fit.RIGHT
+      vAlign: fit.CENTER, // or fit.TOP, fit.BOTTOM
+
+      // Fit within the area or fill it all (true)
+      cover: false,
+
+      // Fit again automatically on window resize
+      watch: true,
+
+      // Apply computed transformations (true) or just
+      // return the transformation definition (false)
+      apply: true
+  });
+
+  </script>
+	
+  <script>
+ $(document).ready(function(){
+  /*! Fades in whole page on load */
+  $('.coverall').fadeOut(500, function () {
+	  $('.coverall').css({display:"none"});
+  });
+  }); 
+  
+  
+  $('.links .nt a').click(function(e) {
+  e.preventDefault();
+  newLocation = this.href;
+  $('.coverall').fadeIn(500, newpage);
+  });
+  function newpage() {
+  window.location = newLocation;
+  }
+  </script>
+
+<script>
+  $(document).ready(function () {
+    $('.nav-btn').click(function () {
+      $('body').addClass('nav-open');
+    });
+    var timeout;
+    document.onmousemove = function () {
+      clearTimeout(timeout);
+      timeout = setTimeout(function () {
+        $("body").removeClass('nav-open')
+      }, 60000);
+    };
+  });
+</script>
+
+</body>
+
+</html>
