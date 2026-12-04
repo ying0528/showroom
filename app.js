@@ -45,8 +45,8 @@ const GREET = { title: '歡迎光臨', lines: ['您好，我是' + (CFG.guideNam
 const zoneDist = (z, x, y) => Math.hypot(Math.max(z[0] - x, 0, x - z[1]), Math.max(z[2] - y, 0, y - z[3]));
 function zoneAt(x, z) { let best = -1, bd = 1.2; FL.spots.forEach((s, i) => { const d = zoneDist(s.zone, x, z); if (d < bd - 1e-6) { bd = d; best = i; } }); return best; }
 const B1_ARRIVE = { x: 4.4, z: 4.35, yaw: -0.7 };            // 從 1F 下樓到 B1 的位置
-const F1_ARRIVE = { x: 5.45, z: 1.8, yaw: 0 };                // 從 B1 上樓到 1F 的位置
-const START = { floor: 'f1', x: 7.4, z: 10.1, yaw: -2.68 };    // 一進門（1F 入口）
+const F1_ARRIVE = { x: 4.9, z: 1.8, yaw: 0 };                // 從 B1 上樓到 1F 的位置
+const START = { floor: 'f1', x: 8.0, z: 11.0, yaw: -2.68 };    // 一進門（1F 入口）
 const F1Y = 4.2;                                               // 1F 地板高度（在 B1 上方）
 const H2 = TABLE.size / 2;
 const OBST = [
@@ -80,8 +80,9 @@ makeGrid(FL);
 const cellOf = (x, z) => [clamp(Math.floor(x / CS), 0, FL.GX - 1), clamp(Math.floor(z / CS), 0, FL.GZ - 1)];
 const clear = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 0.06); for (let k = 1; k <= n; k++) { const t = k / n; if (!free(ax + (bx - ax) * t, az + (bz - az) * t)) return false; } return true; };
 function nearestFree(x, z) {
-  if (free(x, z)) return [x, z];
-  for (let rr = 0.08; rr < 3; rr += 0.08) for (let a = 0; a < 6.28; a += 0.25) { const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr; if (free(px, pz)) return [px, pz]; }
+  const rr0 = R + 0.05;
+  if (free(x, z, rr0)) return [x, z];
+  for (let rr = 0.08; rr < 3; rr += 0.08) for (let a = 0; a < 6.28; a += 0.25) { const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr; if (free(px, pz, rr0)) return [px, pz]; }
   return null;
 }
 function findPath(ax, az, bx, bz) {
@@ -425,21 +426,21 @@ const b1Group = new T.Group(); b1Group.name = 'B1';
 scene.children.slice().forEach(o => { if (o !== sun && o !== sun.target && !o.isHemisphereLight) b1Group.add(o); });
 scene.add(b1Group);
 const B1_STAIRS = b1Stairs;
-const f1Group = new T.Group(); f1Group.position.set(-3.7, F1Y, 0); scene.add(f1Group);
+const f1Group = new T.Group(); f1Group.position.set(5.3 - 9.6, F1Y, 0); scene.add(f1Group);
 const F1 = window.buildFloor1 ? window.buildFloor1({ T, addBox, std, ctex, photo, shade, rrect, FONT, SERIF }, f1Group) : null;
 // 1F 展示區（看不見的範圍）：[x0, x1, z0, z1]，順序對應 content.js 的 spotsF1
 const ZONES_F1 = [
-  [0, 5.4, 7.6, 11],        // 深色長桌區
-  [6.0, 9, 8.0, 11],        // 入口・聖誕活動
-  [4.8, 6.6, 3.0, 7.6],     // 吧檯・門鎖樣品
-  [6.6, 9, 2.7, 7.6],       // 洽談桌
-  [5.8, 9, 0, 2.7],         // 娃娃屋（房型模型）
-  [4.8, 5.8, 1.5, 3.0]      // 購屋立牌
+  [0, 5.2, 7.2, 12],        // 深色長桌區
+  [5.8, 9.6, 8.0, 12],      // 入口・聖誕活動
+  [4.0, 6.9, 2.8, 7.2],     // 吧檯・門鎖樣品（含圓形玻璃桌）
+  [6.9, 9.6, 2.6, 7.2],     // 洽談桌
+  [5.0, 9.6, 0, 2.6],       // 娃娃屋（房型模型）
+  [4.0, 5.0, 1.6, 2.8]      // 購屋立牌
 ];
 const SPOTS_F1 = ZONES_F1.map((z, i) => Object.assign({ zone: z }, (CFG.spotsF1 || [])[i] || { title: '展示區', lines: [''] }));
 const FLOORS = {
   b1: Object.assign(FL, { name: 'B1', group: b1Group, floors: [floor], stairMeshes: B1_STAIRS, ceil, stair: { zone: [4.2, 5.25, 3.25, 4.0], core: null, to: 'f1', label: '上樓到 1F' }, arrive: B1_ARRIVE }),
-  f1: F1 && Object.assign({ id: 'f1', name: '1F', group: f1Group, spots: SPOTS_F1, ceil: F1.ceil, stair: { zone: [4.8, 5.9, 0, 1.6], core: [5.25, 5.9, 0, 1.25], to: 'b1', label: '下樓到 B1' }, arrive: F1_ARRIVE }, F1)
+  f1: F1 && Object.assign({ id: 'f1', name: '1F', group: f1Group, spots: SPOTS_F1, ceil: F1.ceil, stair: { zone: [4.0, 5.1, 0, 1.55], core: [4.5, 5.1, 0, 1.2], to: 'b1', label: '下樓到 B1' }, arrive: F1_ARRIVE }, F1)
 };
 if (FLOORS.f1) makeGrid(FLOORS.f1);
 
