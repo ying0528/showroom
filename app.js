@@ -139,8 +139,8 @@ scene.add(sun, sun.target);
 const tableLight = new T.PointLight(0xfff0d8, 0.5, 4, 2); tableLight.position.set(TABLE.x, 2.6, TABLE.z); scene.add(tableLight);
 const roomLight = new T.PointLight(0xffe6c4, 0.3, 8, 2); roomLight.position.set(2.65, 2.6, 9.9); scene.add(roomLight);
 
-const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
-const SERIF = '"Noto Serif TC","Songti TC","PMingLiU",serif';
+const FONT = '"Poppins","Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif';
+const SERIF = FONT;   // 統一使用品牌字體（幾何無襯線）
 function ctex(w, h, fn) {
   const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(w)); c.height = Math.max(2, Math.round(h));
   const g = c.getContext('2d'); fn(g, c.width, c.height);
