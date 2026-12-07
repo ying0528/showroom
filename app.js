@@ -547,6 +547,8 @@ const sph = new T.Spherical(), off = new T.Vector3();
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea')) return;
   const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'q', 'e'].includes(k)) { keys[k] = true; e.preventDefault(); }
+  if (k === ' ' || k === 'shift') { keys[k] = true; if (k === ' ') e.preventDefault(); }
+  if (k === 'v' && !e.repeat) $('lookbtn').click();
   if (orbMode() && (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_')) { zoom(e.key === '-' || e.key === '_' ? 1.12 : 1 / 1.12); e.preventDefault(); }
   if (k === 'escape' && !planBox.hidden) { closePlan(); return; }
   if (k === 'escape' && cam.mode === 'dh') { exitDH(); return; }
@@ -568,7 +570,9 @@ canvas.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse') return;
   hover.on = true; hover.x = e.clientX; hover.y = e.clientY;
   // 滑鼠一動，視線同一格畫面就跟著轉（不經過平滑，零延遲）
-  if (!frozen && cam.mode === 'walk' && !ptrs.size && !e.buttons) {
+  // 例外：關閉跟隨（V 鍵／右上開關）、按住空白鍵或 Shift、游標停在可按的按鈕上 → 畫面不動，可以點東西
+  hoverCheck(e.clientX, e.clientY);
+  if (lookOn && !lookHold() && !hoverBtn && !frozen && cam.mode === 'walk' && !ptrs.size && !e.buttons) {
     const dy = -e.movementX * LOOK.k; cam.yaw += dy; cam.yawT += dy; cam.goalYaw = null;
     const p = clamp(cam.pitchT - e.movementY * LOOK.kp, -0.75, 0.5); cam.pitch += p - cam.pitchT; cam.pitchT = p;
   }
@@ -576,8 +580,25 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerleave', () => { hover.on = false; });
 window.addEventListener('blur', () => { hover.on = false; });
 document.addEventListener('mouseleave', () => { hover.on = false; });
+let lookOn = true; try { lookOn = localStorage.getItem('lookOn') !== '0'; } catch (e) {}
+const lookHold = () => keys[' '] || keys.shift;
+let hoverBtn = false, hoverT = 0;
+function hoverCheck(cx, cy) {
+  const now = performance.now(); if (now - hoverT < 50) return; hoverT = now;
+  if (frozen || cam.mode === 'ek') { hoverBtn = false; canvas.style.cursor = ''; return; }
+  setNdc(cx, cy);
+  const btns = FL.id === 'b1' ? BTN_HIT : [...((F1 && F1.planButtons) || []), ...((F1 && F1.dhButtons) || [])];
+  const hb = ray.intersectObjects(btns, false)[0];
+  hoverBtn = !!(hb && hb.distance < 4.5);
+  let click = hoverBtn;
+  if (!click && cam.mode === 'walk') { const t = FL.id === 'b1' ? [SAND.plate] : SCR.map(o => o.mesh); const h = ray.intersectObjects(t, false)[0]; click = !!(h && h.distance < 8); }
+  canvas.style.cursor = click ? 'pointer' : '';
+}
+function setLook(on) { lookOn = on; try { localStorage.setItem('lookOn', on ? '1' : '0'); } catch (e) {} const b = $('lookbtn'); if (b) { b.classList.toggle('on', on); b.querySelector('b').textContent = on ? '開' : '關'; } }
+$('lookbtn').addEventListener('click', () => { setLook(!lookOn); toast(lookOn ? '滑鼠轉視角：開（按住空白鍵可固定畫面）' : '滑鼠轉視角：關（拖曳轉視角）'); });
+setLook(lookOn);
 function mouseLook(dt) {
-  if (!hover.on || ptrs.size) return;
+  if (!hover.on || ptrs.size || !lookOn || lookHold() || hoverBtn) return;
   const r = canvas.getBoundingClientRect(), nx = (hover.x - r.left) / r.width * 2 - 1, ny = (hover.y - r.top) / r.height * 2 - 1;
   const f = v => { const a = Math.max(0, Math.abs(v) - LOOK.dead) / (1 - LOOK.dead); return Math.sign(v) * Math.pow(a, LOOK.curve); };
   const fx = f(nx), fy = f(ny);
