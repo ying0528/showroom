@@ -560,6 +560,22 @@ const ptrs = new Map(); let pinch = 0, down = null;
 canvas.addEventListener('contextmenu', e => { if (orbMode()) e.preventDefault(); });
 let panBtn = false;
 canvas.addEventListener('pointerdown', e => { panBtn = e.button === 2 || e.shiftKey; canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 }; else down = null; });
+/* 滑鼠視線：不用按住，滑鼠移到畫面哪一側，視線就慢慢轉向那邊（中間有一塊不動區）。
+   LOOK.speed 是左右最快轉速（弧度／秒），LOOK.pitch 是上下轉速，LOOK.dead 是中間不動區比例：要更快或更慢改這裡。 */
+const LOOK = { speed: 0.55, pitch: 0.35, dead: 0.28 };
+const hover = { on: false, x: 0, y: 0 };
+canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { hover.on = true; hover.x = e.clientX; hover.y = e.clientY; } });
+canvas.addEventListener('pointerleave', () => { hover.on = false; });
+window.addEventListener('blur', () => { hover.on = false; });
+document.addEventListener('mouseleave', () => { hover.on = false; });
+function mouseLook(dt) {
+  if (!hover.on || ptrs.size) return;
+  const r = canvas.getBoundingClientRect(), nx = (hover.x - r.left) / r.width * 2 - 1, ny = (hover.y - r.top) / r.height * 2 - 1;
+  const f = v => { const a = Math.max(0, Math.abs(v) - LOOK.dead) / (1 - LOOK.dead); return Math.sign(v) * a * a; };
+  const fx = f(nx), fy = f(ny);
+  if (fx) { cam.yawT -= fx * LOOK.speed * dt; cam.goalYaw = null; }
+  if (fy) cam.pitchT = clamp(cam.pitchT - fy * LOOK.pitch * dt, -0.75, 0.5);
+}
 canvas.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) return; const o = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
   const dx = e.clientX - o[0], dy = e.clientY - o[1];
@@ -1035,6 +1051,7 @@ function step() {
     const r = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
     if (keys.q) { cam.yawT += dt * 1.6; cam.goalYaw = null; }
     if (keys.e) { cam.yawT -= dt * 1.6; cam.goalYaw = null; }
+    mouseLook(dt);
     let fi = f, ri = r; if (joy) { fi = -joy.y; ri = joy.x; }
     if (fi || ri) {
       path = null; marker.visible = false; cam.goalYaw = null;
