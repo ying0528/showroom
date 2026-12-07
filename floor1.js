@@ -331,7 +331,7 @@ window.buildFloor1 = function (ctx, G) {
       // 模型
       const base = addBox(0.1, 0.012, 0.1, gloss, u.cx, 0.006, ZC, holder);
       if (!T.GLTFLoader) return;
-      new T.GLTFLoader().load('assets/dh/' + u.id + '.glb?v=4', gl => {
+      new T.GLTFLoader().load('assets/dh/' + u.id + '.glb?v=5', gl => {
         const m = gl.scene, bb = new T.Box3().setFromObject(m), c = bb.getCenter(new T.Vector3()), sz = bb.getSize(new T.Vector3());
         m.scale.setScalar(SC); m.position.set(u.cx - c.x * SC, 0.012 - bb.min.y * SC, ZC - c.z * SC);
         base.scale.set((sz.x * SC + 0.03) / 0.1, 1, (sz.z * SC + 0.03) / 0.1);
