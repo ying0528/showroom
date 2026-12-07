@@ -135,7 +135,7 @@ window.buildFloor1 = function (ctx, G) {
     for (let i = 0; i < nb; i++) { const k = Math.floor(i / 10), a = (i % 10) / 10 * 6.28; E.set(-Math.PI / 2 + 0.35 + Math.random() * .3, a, 0); Q.setFromEuler(E); P.set(PX0 + 0.1 + k * 0.18 + Math.cos(a) * 0.05, 0.8 + Math.random() * 0.08, PZ + 0.23 + Math.sin(a) * 0.05 + (k % 2 ? .08 : -.06)); S.set(0.045, 0.008, 0.02); M.compose(P, Q, S); m2.setMatrixAt(i, M); }
     m1.castShadow = m2.castShadow = true; G.add(m1, m2); addBox(PX1 - PX0, 0.2, 0.46, 0x3a2c22, (PX0 + PX1) / 2, 0.1, PZ + 0.23, G); }
   // 聖誕樹（入口右側）
-  { const g = new T.Group(); g.position.set(8.92, 0, 9.3); G.add(g);
+  { const g = new T.Group(); g.position.set(8.9, 0, 8.28); G.add(g);
     const green = new T.MeshStandardMaterial({ color: 0x1f4a2a, roughness: .9, flatShading: true });
     for (let k = 0; k < 6; k++) { const c = new T.Mesh(new T.ConeGeometry(0.62 - k * 0.095, 0.62, 18, 1, true), green); c.position.y = 0.55 + k * 0.33; g.add(c); }
     const trunk = new T.Mesh(new T.CylinderGeometry(0.05, 0.06, 0.4), walnut); trunk.position.y = 0.2; g.add(trunk);
@@ -198,7 +198,7 @@ window.buildFloor1 = function (ctx, G) {
     });
   }
   // 歡樂聖誕立牌
-  { const g = new T.Group(); g.position.set(9.3, 0, 8.0); g.rotation.y = -Math.PI / 2 + 0.25; G.add(g);
+  { const g = new T.Group(); g.position.set(7.78, 0, 7.8); g.rotation.y = 0; G.add(g);
     addBox(0.62, 1.95, 0.03, 0x14201a, 0, 0.98, -0.02, g); plane(0.6, 1.92, new T.MeshBasicMaterial({ map: xmasSignTex(), toneMapped: false }), 0, 0.98, 0.0, 0, g); addBox(0.5, 0.03, 0.3, 0x222222, 0, 0.015, 0, g); shade(g); }
 
   // 內側區：大理石吧檯（加大周圍空間）
@@ -351,8 +351,8 @@ window.buildFloor1 = function (ctx, G) {
     [0, 0.45, IZ, D],                                      // 西牆電視、書櫃
     [0.85, DX0 - 0.1, D - 0.52, D],                        // 聖誕紅植栽
     [4.6, 5.2, IZ - 0.4, IZ + 0.4],                        // 柱
-    [8.3, W, 8.67, 9.93],                                  // 聖誕樹
-    [8.95, W, 7.63, 8.4],                                  // 歡樂聖誕立牌
+    [8.28, W, 7.63, 8.92],                                 // 聖誕樹（隔牆與東牆的角落）
+    [7.45, 8.1, 7.63, 7.98],                               // 歡樂聖誕立牌（貼隔牆、面向門口）
     [7.6, 8.2, D - 2.25, D - 1.75],                        // 活動立牌
     [CX0, CX1, CZ0, CZ1 + 0.6],                            // 吧檯＋冰櫃
     [4.0, 4.4, 3.3, 4.35],                                 // 小冰箱、垃圾桶（吧檯西側）
@@ -368,7 +368,7 @@ window.buildFloor1 = function (ctx, G) {
   ];
   out.mini = `<path d="M0 ${IZ} H${IW} V0 H${W} V${D} H0 Z" fill="#efe9de" stroke="#3a352d" stroke-width=".14"/>` +
     `<line x1="0" y1="${D}" x2="${DX0}" y2="${D}" stroke="#7fb6cf" stroke-width=".25"/><rect x="${DX0}" y="${D - .15}" width="${DX1 - DX0}" height=".3" fill="#b0904f"/>` +
-    `<rect x="0" y="${TZ - .5}" width="${TL}" height="1" fill="#3a3532"/><circle cx="8.92" cy="9.3" r=".55" fill="#2f6b3a"/><rect x="4.6" y="${IZ - .4}" width=".6" height=".8" fill="#d2b48c"/>` +
+    `<rect x="0" y="${TZ - .5}" width="${TL}" height="1" fill="#3a3532"/><circle cx="8.9" cy="8.28" r=".55" fill="#2f6b3a"/><rect x="4.6" y="${IZ - .4}" width=".6" height=".8" fill="#d2b48c"/>` +
     `<circle cx="4.85" cy="6.85" r=".45" fill="#cfe7ef"/><rect x="${CX0}" y="${CZ0}" width="${CX1 - CX0}" height="${CZ1 - CZ0 + .6}" fill="#ddd"/>` +
     `<rect x="${TX0}" y="5.58" width="1.45" height=".85" fill="#d8b47e"/><rect x="${TX0}" y="3.18" width="1.45" height=".85" fill="#d8b47e"/><rect x="7.5" y="4.75" width="2.1" height=".1" fill="#bbb"/>` +
     `<path d="M5 .05 H${W} V2.5 H8.45 V1.2 H5 Z" fill="#cfcac2"/><path d="M5 1.26 H8.46 V2.5" fill="none" stroke="#d6c2a2" stroke-width=".14"/><rect x="5.6" y="1.33" width="2.8" height=".73" fill="#2a2724"/><rect x="5.85" y="1.38" width=".67" height=".63" fill="#efe9de"/><rect x="6.65" y="1.38" width=".71" height=".63" fill="#efe9de"/><rect x="7.52" y="1.38" width=".65" height=".63" fill="#efe9de"/>`;
