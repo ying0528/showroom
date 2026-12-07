@@ -689,12 +689,24 @@ function updateCss3d(dt) {
     s.mesh.updateWorldMatrix(true, false);
     _v.setFromMatrixPosition(s.mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
     const d = Math.hypot(_v.x, _v.y, _v.z), front = _v.z < -0.08;
-    if (d < 7 && front) setSrc(s, true); else if (d > 11) setSrc(s, false);
-    const show = front && d < 11 && (!ek.cur || ek.cur === s) && !!s.frame.getAttribute('src');
+    setSrc(s, true);   // 1F 的三台電視一進門就載入，畫面隨時都在（下樓才卸載）
+    const show = front && d < 24 && (!ek.cur || ek.cur === s) && !!s.frame.getAttribute('src');
     if (s.shown !== show) { s.el.style.display = show ? '' : 'none'; s.shown = show; }
     if (show) { const c = objCss(s.mw.multiplyMatrices(s.mesh.matrixWorld, s.sm)); if (c !== s.css) { s.el.style.transform = c; s.css = c; } if (d < nd) { nd = d; near = s; } }
   }
   if (mediaT <= 0) { mediaT = 0.5; if (ek.cur) near = ek.cur; SCR.forEach(s => setPlay(s, s === near)); }
+  if (!ekPrefetched && !prefetchEK.q && performance.now() > 8000) { prefetchEK.q = 1; setTimeout(prefetchEK, 2000); }
+}
+// 表版各章節預先抓取（只做一次、閒置時）：章節網頁與每章前幾張圖先進快取，切換章節時就不用等
+let ekPrefetched = false;
+function prefetchEK() {
+  if (ekPrefetched) return; ekPrefetched = true;
+  const pages = ['a', 'b', 'c', 'd', 'e', 'f'];
+  (async () => { for (const p of pages) { try {
+    const html = await (await fetch('ek/page/' + p + '.html')).text();
+    const imgs = [...html.matchAll(/src="(\.\.\/img\/[^"]+\.(?:jpg|png|webp))"/g)].map(m => m[1]).slice(0, 10);
+    for (const u of imgs) { const im = new Image(); im.src = 'ek/page/' + u; await new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 4000); }); }
+  } catch (e) { /* 忽略 */ } } })();
 }
 function nearestScreen() { let best = null, bd = 1e9; const o = FL.group.position; for (const s of SCR) { _v.setFromMatrixPosition(s.mesh.matrixWorld); const d = Math.hypot(_v.x - o.x - avatar.position.x, _v.z - o.z - avatar.position.z); if (d < bd) { bd = d; best = s; } } return best; }
 function enterEK(s) {

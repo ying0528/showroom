@@ -60,7 +60,7 @@
   <script>
     $(document).ready(function () {
         /*! Fades in whole page on load */
-        $('.coverall').fadeOut(1000, function () {
+        $('.coverall').fadeOut(350, function () {
           $('.coverall').css({ display: "none" });
         });
         setTimeout(function () {
@@ -71,7 +71,7 @@
       $('.links .nt a').click(function (e) {
         e.preventDefault();
         newLocation = this.href;
-        $('.coverall').fadeIn(1000, newpage);
+        $('.coverall').fadeIn(250, newpage);
       });
       function newpage() {
         window.location = newLocation;

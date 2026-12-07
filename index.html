@@ -236,7 +236,7 @@ body.talking #callbtn{display:none}
 <script>{const s=window.SHOWROOM;if(s&&s.guideName)document.getElementById('dwho').textContent=s.guideName;
 new MutationObserver(()=>document.body.classList.toggle('talking',!document.getElementById('dlg').hidden)).observe(document.getElementById('dlg'),{attributes:true,attributeFilter:['hidden']});}</script>
 <script src="floor1.js?v=24"></script>
-<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=23';document.body.appendChild(t)};
+<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=24';document.body.appendChild(t)};
 Promise.all(['500 20px "Noto Sans TC"','700 20px "Noto Sans TC"','400 20px "Poppins"'].map(f=>document.fonts.load(f,'萬象の丘 A'))).then(go,go);setTimeout(go,2500);}</script>
 </body>
 </html>
