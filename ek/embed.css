@@ -1,0 +1,65 @@
+/* 嵌在線上接待中心電視裡時的效能設定：模糊與背景模糊在 3D 疊加下非常吃效能，這裡關掉，其餘外觀不變 */
+*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@keyframes float-in{
+	0% {
+		opacity: 0;
+		
+	}
+
+	100% {
+		opacity: 1;
+		
+	}}
+@keyframes mk3{
+	0% {
+		opacity: 0;
+		
+	}
+
+	50% {
+		opacity: 1;
+		
+	}
+
+	100% {
+		opacity: 1;
+		
+	}}
+@keyframes tif{
+	0% {
+		opacity: 0;
+		top: 1%;
+		
+	}
+
+	50% {
+		opacity: 1;
+		top: 0;
+		
+	}
+
+	100% {
+		opacity: 1;
+		top: 0;
+		
+	}}
+.bg1{filter:none!important}
+.bga2bg{filter:none!important}
+.bgb{filter:none!important}
+.bwr{filter:none!important}
+.content-text.bk{filter:none!important}
+.coverall{filter:none!important}
+.float-t9{filter:none!important}
+.logo{filter:none!important}
+.modal-content.dt{filter:none!important}
+.modal-content.wst{filter:none!important}
+.nav-custom::after{filter:none!important}
+.nav-open .bg1{filter:none!important}
+.nav-open .logo{filter:none!important}
+.nav-tabs.mainz.bgw{filter:none!important}
+.page-carousel.tech-carousel .carousel-indicators.bgw{filter:none!important}
+.page-carousel.tech-carousel .carousel-indicators::before{filter:none!important}
+.pagetitle-s2{filter:none!important}
+.portfolio-modal .modal-body4{filter:none!important}
+.team-in{filter:none!important}
+a.news-link{filter:none!important}

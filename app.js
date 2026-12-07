@@ -663,12 +663,24 @@ function updateCss3d(dt) {
   const on = FL.id === 'f1' && SCR.length > 0;
   if (cssRoot.hidden === on) { cssRoot.hidden = !on; if (!on) SCR.forEach(s => setSrc(s, false)); }
   if (!on) return;
-  const key = camera.matrixWorld.elements.join(',') + innerWidth + 'x' + innerHeight;
+  const key = camera.matrixWorld.elements.join(',') + innerWidth + 'x' + innerHeight + (ek.cur && !ek.fly && cam.mode === 'ek' ? 'F' : '');
   mediaT -= dt || 0;
   if (key === lastCam && mediaT > 0) return;
   lastCam = key;
   const w = innerWidth, h = innerHeight; if (w !== cssW || h !== cssH) { cssW = w; cssH = h; cssRoot.style.width = cssCam.style.width = w + 'px'; cssRoot.style.height = cssCam.style.height = h + 'px'; }
   camera.updateMatrixWorld();
+  // 操作中（鏡頭已正對螢幕）：改成平面 2D 疊加，瀏覽器以實際大小繪製網頁，速度最快、字最清楚
+  const flat = !!(ek.cur && !ek.fly && cam.mode === 'ek');
+  if (flat) {
+    const s = ek.cur, r = canvas.getBoundingClientRect(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { _v.set(a * s.w / 2, b * s.h / 2, 0).applyMatrix4(s.mesh.matrixWorld).project(camera); const px = r.left + (_v.x + 1) / 2 * r.width, py = r.top + (1 - _v.y) / 2 * r.height; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+    cssRoot.style.perspective = 'none'; cssCam.style.transform = 'none';
+    SCR.forEach(o => { const show = o === s; if (o.shown !== show) { o.el.style.display = show ? '' : 'none'; o.shown = show; } });
+    s.el.classList.add('flat'); s.css = `translate(${x0.toFixed(1)}px,${y0.toFixed(1)}px) scale(${((x1 - x0) / 1920).toFixed(4)},${((y1 - y0) / 1080).toFixed(4)})`; s.el.style.transform = s.css;
+    if (mediaT <= 0) { mediaT = 0.5; SCR.forEach(o => setPlay(o, o === s)); }
+    return;
+  }
+  SCR.forEach(o => { if (o.el.classList.contains('flat')) { o.el.classList.remove('flat'); o.css = ''; } });
   const fov = camera.projectionMatrix.elements[5] * h / 2;
   cssRoot.style.perspective = fov + 'px';
   cssCam.style.transform = 'translateZ(' + fov + 'px)' + camCss(camera.matrixWorldInverse) + 'translate(' + w / 2 + 'px,' + h / 2 + 'px)';

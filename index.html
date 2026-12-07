@@ -65,6 +65,7 @@ body.dhmode #mini,body.dhmode #stick,body.dhmode #callbtn,body.dhmode #ekbtn,bod
 .ekscr iframe{width:1920px;height:1080px;border:0;display:block;pointer-events:none}
 body.eklive #css3d{z-index:3}
 .ekscr.live,.ekscr.live iframe{pointer-events:auto}
+.ekscr.flat{transform-origin:0 0;will-change:auto}
 #ekexit{display:none;position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;min-height:44px;padding:0 22px;border-radius:22px;background:var(--g800);color:#fff;font-weight:600;letter-spacing:.1em;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 body.ek #ekexit{display:block}
 body.ek #mini,body.ek #stick,body.ek #callbtn,body.ek #stairbtn,body.ek #ekbtn,body.talking #ekbtn{display:none!important}
@@ -234,8 +235,8 @@ body.talking #callbtn{display:none}
 <script src="content.js?v=12"></script>
 <script>{const s=window.SHOWROOM;if(s&&s.guideName)document.getElementById('dwho').textContent=s.guideName;
 new MutationObserver(()=>document.body.classList.toggle('talking',!document.getElementById('dlg').hidden)).observe(document.getElementById('dlg'),{attributes:true,attributeFilter:['hidden']});}</script>
-<script src="floor1.js?v=20"></script>
-<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=21';document.body.appendChild(t)};
+<script src="floor1.js?v=21"></script>
+<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=22';document.body.appendChild(t)};
 Promise.all(['500 20px "Noto Sans TC"','700 20px "Noto Sans TC"','400 20px "Poppins"'].map(f=>document.fonts.load(f,'萬象の丘 A'))).then(go,go);setTimeout(go,2500);}</script>
 </body>
 </html>
