@@ -562,9 +562,17 @@ let panBtn = false;
 canvas.addEventListener('pointerdown', e => { panBtn = e.button === 2 || e.shiftKey; canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 }; else down = null; });
 /* 滑鼠視線：不用按住，滑鼠移到畫面哪一側，視線就慢慢轉向那邊（中間有一塊不動區）。
    LOOK.speed 是左右最快轉速（弧度／秒），LOOK.pitch 是上下轉速，LOOK.dead 是中間不動區比例：要更快或更慢改這裡。 */
-const LOOK = { speed: 1.3, pitch: 0.8, dead: 0.15, curve: 1.3 };
+const LOOK = { k: 0.003, kp: 0.0025, speed: 1.3, pitch: 0.8, dead: 0.8, curve: 1 };   // k／kp：滑鼠每移 1px 轉多少（即時同步）；dead 以外的畫面邊緣會持續轉
 const hover = { on: false, x: 0, y: 0 };
-canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { hover.on = true; hover.x = e.clientX; hover.y = e.clientY; } });
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  hover.on = true; hover.x = e.clientX; hover.y = e.clientY;
+  // 滑鼠一動，視線同一格畫面就跟著轉（不經過平滑，零延遲）
+  if (!frozen && cam.mode === 'walk' && !ptrs.size && !e.buttons) {
+    const dy = -e.movementX * LOOK.k; cam.yaw += dy; cam.yawT += dy; cam.goalYaw = null;
+    const p = clamp(cam.pitchT - e.movementY * LOOK.kp, -0.75, 0.5); cam.pitch += p - cam.pitchT; cam.pitchT = p;
+  }
+});
 canvas.addEventListener('pointerleave', () => { hover.on = false; });
 window.addEventListener('blur', () => { hover.on = false; });
 document.addEventListener('mouseleave', () => { hover.on = false; });
