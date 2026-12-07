@@ -547,8 +547,10 @@ const sph = new T.Spherical(), off = new T.Vector3();
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea')) return;
   const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'q', 'e'].includes(k)) { keys[k] = true; e.preventDefault(); }
-  if (k === ' ' || k === 'shift') { keys[k] = true; if (k === ' ') e.preventDefault(); }
-  if (k === 'v' && !e.repeat) $('lookbtn').click();
+  if (k === 'shift') keys.shift = true;
+  // 空白鍵：按一下畫面固定（游標可自由點按鈕），再按一下恢復滑鼠轉視角；V 鍵相同
+  if ((k === ' ' || k === 'v') && !e.repeat && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); $('lookbtn').click(); }
+  else if (k === ' ') e.preventDefault();
   if (orbMode() && (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_')) { zoom(e.key === '-' || e.key === '_' ? 1.12 : 1 / 1.12); e.preventDefault(); }
   if (k === 'escape' && !planBox.hidden) { closePlan(); return; }
   if (k === 'escape' && cam.mode === 'dh') { exitDH(); return; }
@@ -581,7 +583,7 @@ canvas.addEventListener('pointerleave', () => { hover.on = false; });
 window.addEventListener('blur', () => { hover.on = false; });
 document.addEventListener('mouseleave', () => { hover.on = false; });
 let lookOn = true; try { lookOn = localStorage.getItem('lookOn') !== '0'; } catch (e) {}
-const lookHold = () => keys[' '] || keys.shift;
+const lookHold = () => keys.shift;
 let hoverBtn = false, hoverT = 0;
 function hoverCheck(cx, cy) {
   const now = performance.now(); if (now - hoverT < 50) return; hoverT = now;
@@ -595,7 +597,7 @@ function hoverCheck(cx, cy) {
   canvas.style.cursor = click ? 'pointer' : '';
 }
 function setLook(on) { lookOn = on; try { localStorage.setItem('lookOn', on ? '1' : '0'); } catch (e) {} const b = $('lookbtn'); if (b) { b.classList.toggle('on', on); b.querySelector('b').textContent = on ? '開' : '關'; } }
-$('lookbtn').addEventListener('click', () => { setLook(!lookOn); toast(lookOn ? '滑鼠轉視角：開（按住空白鍵可固定畫面）' : '滑鼠轉視角：關（拖曳轉視角）'); });
+$('lookbtn').addEventListener('click', () => { setLook(!lookOn); toast(lookOn ? '滑鼠轉視角：開（按空白鍵固定畫面）' : '畫面已固定，可以點按鈕（再按空白鍵恢復）'); });
 setLook(lookOn);
 function mouseLook(dt) {
   if (!hover.on || ptrs.size || !lookOn || lookHold() || hoverBtn) return;

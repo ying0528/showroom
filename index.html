@@ -166,7 +166,7 @@ body.talking #callbtn{display:none}
 
 <div id="top">
   <div class="brand"><b id="brandname">萬象の丘</b><span id="brandsub">線上接待中心</span></div>
-  <button id="lookbtn" title="滑鼠移動時視角跟著轉（V 鍵切換；按住空白鍵可暫時固定畫面）">滑鼠轉視角 <b>開</b></button>
+  <button id="lookbtn" title="滑鼠移動時視角跟著轉（按空白鍵切換：固定畫面／恢復）">滑鼠轉視角 <b>開</b></button>
   <div id="floorbar" role="group" aria-label="樓層"><button data-f="f1">1F</button><button data-f="b1">B1</button></div>
   <a class="pill cta" id="contact" hidden href="#" target="_blank" rel="noopener">預約賞屋</a>
 </div>
@@ -241,7 +241,7 @@ body.talking #callbtn{display:none}
 <script>{const s=window.SHOWROOM;if(s&&s.guideName)document.getElementById('dwho').textContent=s.guideName;
 new MutationObserver(()=>document.body.classList.toggle('talking',!document.getElementById('dlg').hidden)).observe(document.getElementById('dlg'),{attributes:true,attributeFilter:['hidden']});}</script>
 <script src="floor1.js?v=24"></script>
-<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=28';document.body.appendChild(t)};
+<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=29';document.body.appendChild(t)};
 Promise.all(['500 20px "Noto Sans TC"','700 20px "Noto Sans TC"','400 20px "Poppins"'].map(f=>document.fonts.load(f,'萬象の丘 A'))).then(go,go);setTimeout(go,2500);}</script>
 </body>
 </html>
