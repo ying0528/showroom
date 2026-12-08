@@ -19,12 +19,9 @@ const WALLS = [
 ];
 // 照片牆：[牆, 起點 s0, 終點 s1, 下緣高, 上緣高, 檔名, 離牆距離]
 const PHOTOS = [
-  ['AW', 0, 6.6, 0.02, 2.43, 'wall_wanxiang_full', 0.012],
-  ['E', 3.1, 6.6, 0.04, 2.66, 'wall_green', 0.1],
-  ['E', 6.6, 13.3, 0.0, 2.38, 'wall_bath_full', 0.012],
-  ['BS', 0, 5.3, 0.0, 2.43, 'wall_cert_full', 0.012],
-  ['BW', 0.0, 6.68, 0.0, 2.43, 'wall_smart', 0.012]
+  ['E', 3.1, 6.6, 0.04, 2.66, 'wall_green', 0.1]
 ];
+// 其餘四面展示牆改由 b1walls.js 重新繪製成互動牆（原照片保留在 assets/photo 備查）
 const LED = { x0: 1.24, x1: 3.86, y0: 1.12, y1: 2.53 };
 const STAIR = { x0: 4.2, x1: 5.3, z0: 0.15, z1: 3.1, n: 11 };
 const TABLE = { x: 2.55, z: 3.45, size: 2.4, plate: 2.16, y: 0.93 };
@@ -228,6 +225,9 @@ const win = new T.Group(); {
   const handle = new T.Mesh(new T.BoxGeometry(0.018, 0.09, 0.025), std(0xc9b18a, .4, .6)); handle.position.set(fw / 4 - 0.03, 0, 0.02); win.userData.panes[0].add(handle);
   win.userData.open = 0; win.userData.goal = 0;
 }
+
+// 互動牆（b1walls.js）：牆面貼皮重新繪製，可點選切換說明畫面
+const WB = window.buildB1Walls ? window.buildB1Walls({ T, wallOf, along, facing, wallGroups, FONT, MAXANI, getWin: () => win, windowOpen: () => !!win.userData.goal, toggleWindow: () => wallWindow() }) : null;
 
 // 樓梯（沿東牆往北上樓）＋米色斜牆＋燈條
 const stairWall = [], b1Stairs = [];
@@ -555,6 +555,7 @@ addEventListener('keydown', e => {
   if (k === 'escape' && !planBox.hidden) { closePlan(); return; }
   if (k === 'escape' && cam.mode === 'dh') { exitDH(); return; }
   if (k === 'escape' && cam.mode === 'lock') { exitLock(); return; }
+  if (cam.mode === 'wall' && (k === 'escape' || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k))) { exitWall(); if (k === 'escape') return; }
   if (k === 'escape') { if (cam.mode === 'sand') exitSand(); else if (cam.mode === 'ek') exitEK(); else closeDialog(); }
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -593,19 +594,24 @@ function hoverCheck(cx, cy, force) {
   if (!frozen && cam.mode !== 'ek') {
     setNdc(cx, cy);
     // 被牆、桌子擋住的不算：先找出游標下第一個看得到的東西
-    const vis = o => { for (; o && o !== FL.group; o = o.parent) if (!o.visible) return false; return true; };
-    const first = ray.intersectObjects(FL.group.children, true).find(h => vis(h.object) && !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5));
+    const first = firstHit();
     const fdist = first ? first.distance : 1e9;
     const near = (arr, d) => { const h = arr && arr.length ? ray.intersectObjects(arr, false)[0] : null; return !!(h && h.distance < d && h.distance <= fdist + 0.06); };
     const btns = FL.id === 'b1' ? BTN_HIT : (cam.mode === 'walk' ? [...((F1 && F1.planButtons) || []), ...((F1 && F1.dhButtons) || [])] : []);
     hoverBtn = near(btns, 7); click = hoverBtn;
+    // 互動牆：游標在可以點的圖示上 → 手指＋高亮，而且畫面不跟著轉
+    if (!click && WB && FL.id === 'b1' && (cam.mode === 'walk' || cam.mode === 'wall')) {
+      const p = first && first.distance < (cam.mode === 'wall' ? 12 : 7) ? WB.pick(first) : null;
+      WB.setHover(p && p.i != null ? p : null);
+      if (p && (p.act || cam.mode === 'walk')) { click = true; if (p.act) hoverBtn = true; }
+    } else if (WB) WB.setHover(null);
     if (!click && cam.mode === 'sand') click = near(SAND.lmMeshes, 20);
     if (!click && LOCK && FL.id === 'f1' && (cam.mode === 'lock' || cam.mode === 'walk')) click = near(LOCK.hits, cam.mode === 'lock' ? 3 : 4.5);
     if (!click && cam.mode === 'walk') {
       click = near(FL.id === 'b1' ? [SAND.plate] : SCR.map(o => o.mesh), 9) || near(FL.stairMeshes || [], 9);
     }
   }
-  const c = click ? 'pointer' : (cam.mode === 'walk' && lookOn ? 'default' : cam.mode === 'lock' ? 'default' : '');
+  const c = click ? 'pointer' : (cam.mode === 'walk' && lookOn ? 'default' : cam.mode === 'lock' || cam.mode === 'wall' ? 'default' : '');
   if (canvas.style.cursor !== c) canvas.style.cursor = c;
 }
 function setLook(on) { lookOn = on; try { localStorage.setItem('lookOn', on ? '1' : '0'); } catch (e) {} const b = $('lookbtn'); if (b) { b.classList.toggle('on', on); b.querySelector('b').textContent = on ? '開' : '關'; } }
@@ -632,6 +638,7 @@ canvas.addEventListener('pointermove', e => {
       else if (orbMode() && panBtn) panOrb(dx, dy);
       else if (cam.mode === 'sand') orbitSand(-dx * 0.006, -dy * 0.005, 1);
       else if (cam.mode === 'dh') orbitDH(-dx * 0.006, -dy * 0.005, 1);
+      else if (cam.mode === 'wall') panWall(dx, dy);
       else if (cam.mode === 'lock') { lockCam.yaw = clamp(lockCam.yaw - dx * 0.004, -0.95, 0.95); lockCam.pitch = clamp(lockCam.pitch + dy * 0.003, -0.55, 0.7); lockCam.fly = null; }
       else { cam.yawT += dx * 0.0042; cam.pitchT = clamp(cam.pitchT + dy * 0.0032, -0.75, 0.5); }
     }
@@ -641,7 +648,6 @@ canvas.addEventListener('pointermove', e => {
     if (orbMode()) panOrb(dx / 2, dy / 2);
   }
 });
-canvas.addEventListener('mousemove', e => { if (ptrs.size || frozen) return; setNdc(e.clientX, e.clientY); const over = ray.intersectObjects(FL.stairMeshes || [], false).length || (FL.id === 'b1' && (ray.intersectObjects(BTN_HIT, false).length || (cam.mode === 'sand' ? ray.intersectObjects(SAND.lmMeshes, false).length : ray.intersectObject(SAND.plate).length))); canvas.style.cursor = over ? 'pointer' : ''; });
 const endPtr = e => {
   if (down && ptrs.size === 1 && down.moved <= 6 && performance.now() - down.t < 450) tapAt(e.clientX, e.clientY);
   ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; down = null;
@@ -653,6 +659,7 @@ function zoom(f) {
   else if (cam.mode === 'sand') orbitSand(0, 0, f);
   else if (cam.mode === 'dh') orbitDH(0, 0, f);
   else if (cam.mode === 'lock') { lockCam.dist = clamp(lockCam.dist * f, 0.22, 0.95); lockCam.fly = null; }
+  else if (cam.mode === 'wall') { wallCam.z = clamp(wallCam.z * f, 0.28, 1.3); wallCam.fly = null; }
   else fovZoomT = clamp(fovZoomT * (f > 1 ? 1.06 : f < 1 ? 1 / 1.06 : 1), 0.62, 1.22);
 }
 function clampRoom(v) { v.x = clamp(v.x, 0.15, ROOM.w - 0.15); v.z = clamp(v.z, 0.15, ROOM.d - 0.15); v.y = clamp(v.y, 0.3, 5.2); if (v.x > STAIR.x0 - 0.15 && v.z < STAIR.z1 + 0.1) v.x = STAIR.x0 - 0.15; return v; }
@@ -662,6 +669,9 @@ function orbitSand(dTheta, dPhi, f) {
   sph.theta += dTheta; sph.phi = clamp(sph.phi + dPhi, 0.03, 1.3); sph.radius = clamp(sph.radius * f, 0.35, 4.6);
   off.setFromSpherical(sph); sandCam.pos.copy(sandCam.tgt).add(off); clampRoom(sandCam.pos);
 }
+const visOK = o => { for (; o && o !== FL.group; o = o.parent) if (!o.visible) return false; return true; };
+// 游標下第一個看得到的東西（被牆、桌子擋住的不算；半透明的玻璃管、淡出中的畫面略過）
+function firstHit() { return ray.intersectObjects(FL.group.children, true).find(h => visOK(h.object) && !h.object.isSprite && !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5)); }
 function setNdc(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
 function tapAt(cx, cy) {
   if (frozen) return;
@@ -669,6 +679,12 @@ function tapAt(cx, cy) {
   if (cam.mode === 'lock') { const h = LOCK && ray.intersectObjects(LOCK.hits, false)[0]; if (h) LOCK.tap(h.object); return; }
   if (FL.id === 'f1' && LOCK && cam.mode === 'walk') { const h = ray.intersectObjects(LOCK.hits, false)[0], fh = ray.intersectObjects(FL.floors, false)[0]; if (h && h.distance < 4.5 && (!fh || h.distance < fh.distance)) { enterLock(); return; } }
   const onB1 = FL.id === 'b1';
+  // 互動牆：點牆面 → 鏡頭移到牆前；點到圖示 → 牆面切換說明
+  if (onB1 && WB && (cam.mode === 'walk' || cam.mode === 'wall')) {
+    const h = firstHit(), p = h && WB.pick(h);
+    if (p && (cam.mode === 'wall' || h.distance < 7)) { if (cam.mode === 'walk' || wallCam.b !== p.b) enterWall(p.b); WB.tap(p); hoverCheck(cx, cy, true); return; }
+    if (cam.mode === 'wall') return;
+  }
   if (onB1) {
     const hb = ray.intersectObjects(BTN_HIT, false)[0];
     if (hb) { pressBtn(hb.object.userData.btn); return; }
@@ -900,6 +916,41 @@ lockUI.querySelectorAll('[data-bat]').forEach(b => b.addEventListener('click', (
 const LOCK_TUT = (window.SHOWROOM && window.SHOWROOM.lockTutorial) || null;
 $('locktut').addEventListener('click', () => callSales(true));
 
+/* ================= 互動牆模式：鏡頭移到牆面正前方，畫面固定，可以直接點 =================
+   滾輪放大、拖曳上下左右移動；上方的 ‹ › 換下一面牆，「離開」或按 Esc／方向鍵回到走動 */
+const wallCam = { pos: new T.Vector3(), tgt: new T.Vector3(), fly: null, b: null, z: 1, px: 0, py: 0 };
+const wallUI = $('wallui');
+function wallView(out) {
+  const f = WB.frame(wallCam.b), vf = camera.fov * Math.PI / 180, th = Math.tan(vf / 2), tw = th * camera.aspect;
+  const d = clamp(Math.max(f.h / 0.76 / (2 * th), f.w / 0.94 / (2 * tw)) * wallCam.z, 0.3, 4.6);
+  wallCam.px = clamp(wallCam.px, -f.w / 2, f.w / 2); wallCam.py = clamp(wallCam.py, -f.h / 2, f.h / 2);
+  const right = new T.Vector3(f.n.z, 0, -f.n.x);
+  out.tgt.copy(f.c).addScaledVector(right, wallCam.px); out.tgt.y += wallCam.py;
+  out.pos.copy(out.tgt).addScaledVector(f.n, d);
+  if (wallCam.b.camY) out.pos.y = Math.max(out.pos.y, wallCam.b.camY - (1 - Math.min(1, wallCam.z)) * 0.6);   // 萬象牆前有沙盤：鏡頭拉高越過沙盤
+  return out;
+}
+function panWall(dx, dy) { const f = WB.frame(wallCam.b), k = Math.max(f.w, f.h) * wallCam.z * 0.0011; wallCam.px -= dx * k; wallCam.py += dy * k; wallCam.fly = null; }
+function enterWall(b) {
+  if (!WB || !b || FL.id !== 'b1' || switching || frozen) return;
+  if (cam.mode !== 'walk' && cam.mode !== 'wall') return;
+  closePlan(); path = null; marker.visible = false;
+  if (cam.mode === 'walk') { const dir = new T.Vector3(); camera.getWorldDirection(dir); wallCam.pos.copy(camera.position); wallCam.tgt.copy(camera.position).add(dir); }
+  wallCam.b = b; wallCam.z = 1; wallCam.px = wallCam.py = 0;
+  SAND.group.visible = !b.hideSand;   // 看萬象牆時沙盤上的模型會擋住，先藏起來
+  cam.mode = 'wall'; document.body.classList.add('wallmode'); wallUI.hidden = false; $('walltitle').textContent = WB.title(b);
+  // 訪客站到這面牆前（離開時就在這裡，解說也會介紹這面牆）
+  const f = WB.frame(b), p = nearestFree(f.c.x + f.n.x * 1.5, f.c.z + f.n.z * 1.5);
+  if (p) { avatar.position.x = p[0]; avatar.position.z = p[1]; }
+  cam.yaw = cam.yawT = Math.atan2(-f.n.x, -f.n.z); cam.pitch = cam.pitchT = -0.06; cam.goalYaw = null; vel.x = vel.y = 0;
+  const v = wallView({ pos: new T.Vector3(), tgt: new T.Vector3() }); flyCam(wallCam, v.pos, v.tgt, 0.9);
+}
+function exitWall() { if (cam.mode !== 'wall') return; cam.mode = 'walk'; if (camera.view && camera.view.enabled) camera.clearViewOffset(); SAND.group.visible = true; wallCam.fly = null; document.body.classList.remove('wallmode'); wallUI.hidden = true; if (WB) WB.setHover(null); }
+function stepWall(d) { if (!WB || cam.mode !== 'wall') return; const L = WB.boards, i = L.indexOf(wallCam.b); enterWall(L[(i + d + L.length) % L.length]); }
+$('wallexit').addEventListener('click', exitWall);
+$('wallprev').addEventListener('click', () => stepWall(-1));
+$('wallnext').addEventListener('click', () => stepWall(1));
+
 /* ================= 沙盤模式 ================= */
 const sandUI = $('sandui'), sinfo = $('sinfo');
 const toWorld = v => new T.Vector3(TABLE.x + v[0] * K, TABLE.y + v[1] * K, TABLE.z + v[2] * K);
@@ -979,7 +1030,7 @@ function callSales(lockTut) {
     dlg.hidden = false; requestAnimationFrame(() => dlg.classList.add('show'));
     showLine(); return;
   }
-  const i = zoneAt(avatar.position.x, avatar.position.z);
+  const i = cam.mode === 'wall' && wallCam.b && wallCam.b.zone != null ? wallCam.b.zone : zoneAt(avatar.position.x, avatar.position.z);
   stopNoise(); setWindow(false);
   active = i; cur = i >= 0 ? FL.spots[i] : GREET; lineIdx = 0;
   const [gx, gz] = placeGuide();
@@ -987,6 +1038,8 @@ function callSales(lockTut) {
   guide.rotation.y = Math.atan2(avatar.position.x - gx, avatar.position.z - gz);
   cam.goalYaw = Math.atan2(gx - avatar.position.x, gz - avatar.position.z) + 0.2; cam.pitchT = Math.max(cam.pitchT, -0.12);
   sparkle.position.x = gx; sparkle.position.z = gz; sparkle.userData.t = 0;
+  // 互動牆模式：銷售人員不出現在鏡頭前（不擋住牆面），只用解說框介紹
+  if (cam.mode === 'wall') { guide.visible = false; guide.position.set(avatar.position.x, 0, avatar.position.z); sparkle.userData.t = 1; }
   dTitle.textContent = cur.title;
   dAct.hidden = !cur.action; dAct.textContent = cur.action === 'sandtable' ? '近看沙盤' : cur.action === 'window' ? '開窗聽聽看' : '';
   $('dnote').hidden = cur.action !== 'window';
@@ -1020,7 +1073,9 @@ function setWindow(open) {
   win.userData.goal = open ? 1 : 0;
   if (!noise && open) startNoise();
   if (noise && actx) { const t = actx.currentTime; noise.lp.frequency.setTargetAtTime(open ? 9000 : 380, t, 0.12); noise.gain.gain.setTargetAtTime(open ? 0.55 : 0.05, t, 0.12); }
+  if (WB) WB.redrawYKK();
 }
+function wallWindow() { setWindow(!win.userData.goal); if (cur && cur.action === 'window') dAct.textContent = win.userData.goal ? '關窗比較' : '開窗聽聽看'; }
 function startNoise() {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.resume) actx.resume();
@@ -1070,7 +1125,7 @@ function setFloor(id) {
   stairBtn.textContent = FL.stair.label; stairBtn.hidden = true; zoneT = 0;
 }
 function goFloor(id, at) {
-  exitEK(); exitDH(); exitLock(); closePlan();
+  exitEK(); exitDH(); exitLock(); exitWall(); closePlan();
   if (switching || !FLOORS[id] || (FL.id === id && !at)) return;
   switching = true; frozen = true; dismiss(); exitSand();
   fade.classList.add('on');
@@ -1195,7 +1250,8 @@ function step() {
   if (Math.abs(fovZoomT - fovZoom) > 0.0005) { fovZoom += (fovZoomT - fovZoom) * Math.min(1, dt * 8); resize(); }
   if (cur && cur !== LOCK_TUT && Math.hypot(guide.position.x - avatar.position.x, guide.position.z - avatar.position.z) > 3.0) dismiss();
   if (LOCK && FL.id === 'f1') LOCK.update(dt);
-  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + FL.spots[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; const se = FL.id === 'f1' && (zi === 0 || zi === 3) && cam.mode === 'walk'; if (ekBtn.hidden === se) ekBtn.hidden = !se;
+  if (WB && FL.id === 'b1') WB.update(dt);
+  zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = cam.mode === 'wall' && wallCam.b && wallCam.b.zone != null ? wallCam.b.zone : zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + FL.spots[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; const se = FL.id === 'f1' && (zi === 0 || zi === 3) && cam.mode === 'walk'; if (ekBtn.hidden === se) ekBtn.hidden = !se;
     const sl = !!LOCK && FL.id === 'f1' && zi === 2 && cam.mode === 'walk'; if (lockBtn.hidden === sl) lockBtn.hidden = !sl;
     const ax = avatar.position.x, az = avatar.position.z, ss = FL.id === 'b1' && cam.mode === 'walk' && Math.abs(ax - TABLE.x) < H2 + 1.3 && Math.abs(az - TABLE.z) < H2 + 1.3; if (sandBtn.hidden === ss) sandBtn.hidden = !ss; }
   if (guide.visible) {
@@ -1227,6 +1283,14 @@ function step() {
     orbKeys(dt);
   } else if (cam.mode === 'dh') {
     tickCam(dhCam); camera.position.copy(dhCam.pos); camera.lookAt(dhCam.tgt); orbKeys(dt);
+  } else if (cam.mode === 'wall') {
+    if (wallCam.fly) tickCam(wallCam); else { const v = wallView({ pos: new T.Vector3(), tgt: new T.Vector3() }); wallCam.pos.lerp(v.pos, Math.min(1, dt * 9)); wallCam.tgt.lerp(v.tgt, Math.min(1, dt * 9)); }
+    // 鏡頭保持水平、用「移軸」把畫面往下移：從高處看牆時牆面不會變成梯形
+    camera.position.copy(wallCam.pos);
+    const hd = Math.hypot(wallCam.tgt.x - wallCam.pos.x, wallCam.tgt.z - wallCam.pos.z), dy = wallCam.pos.y - wallCam.tgt.y;
+    camera.lookAt(wallCam.tgt.x, wallCam.pos.y, wallCam.tgt.z);
+    const oy = hd > 0.05 ? dy / hd / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2 : 0;
+    if (Math.abs(oy) > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, oy, innerWidth, innerHeight); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
   } else if (cam.mode === 'lock') {
     if (lockCam.fly) tickCam(lockCam); else { const v = lockView({ pos: new T.Vector3(), tgt: new T.Vector3() }); lockCam.pos.lerp(v.pos, Math.min(1, dt * 10)); lockCam.tgt.lerp(v.tgt, Math.min(1, dt * 10)); }
     camera.position.copy(lockCam.pos); camera.lookAt(lockCam.tgt);
@@ -1249,5 +1313,5 @@ camTarget.set(START.x, EYE, START.z); let bob = 0;
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;
 document.body.classList.add('ready');
 requestAnimationFrame(step);
-window.__showroom = { enterLock, exitLock, LOCK, lockCam, hoverCheck, camera, enterDH, exitDH, orbOnce, dhCam, sandCam, openPlan, F1, enterEK, exitEK, cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
+window.__showroom = { WB, enterWall, exitWall, wallCam, enterLock, exitLock, LOCK, lockCam, hoverCheck, camera, enterDH, exitDH, orbOnce, dhCam, sandCam, openPlan, F1, enterEK, exitEK, cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
 })();

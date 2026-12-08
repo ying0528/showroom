@@ -6,7 +6,7 @@
 <title>萬象の丘｜線上接待中心</title>
 <meta name="description" content="萬象の丘 3D 線上接待中心：自由走動參觀，解說員為您介紹區位、沙盤與建材工法。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--sans:"Poppins","Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif;--g800:#0f5a2e;--g600:#25703f;--gold:#b0904f;--paper:#fbfaf6;--ink:#1f1d19}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
@@ -40,6 +40,16 @@ body.talking #stairbtn,body.sand #stairbtn{display:none}
 /* 小地圖 */
 #lockbtn{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:6;min-height:46px;padding:0 24px;border-radius:23px;background:var(--gold);color:#fff;font-weight:600;letter-spacing:.12em;box-shadow:0 8px 22px rgba(0,0,0,.2)}
 #lockui[hidden]{display:none}
+#wallui{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9}
+#wallui[hidden]{display:none}
+#wallui .wb{display:flex;align-items:center;gap:6px;background:rgba(251,250,246,.94);padding:6px;border-radius:28px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#wallui .wb button{height:44px;min-width:44px;border-radius:22px;background:#efe9de;color:var(--g800);font-size:22px;font-weight:600}
+#wallui .wb button.ex{background:var(--g800);color:#fff;font-size:15px;letter-spacing:.1em;padding:0 20px}
+#wallui .wt{display:flex;flex-direction:column;align-items:center;padding:0 10px;min-width:180px}
+#wallui .wt b{font-weight:600;letter-spacing:.06em;color:#2e2a24;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(320px,48vw)}
+#wallui .wt small{font-size:11px;color:#8a8273}
+@media (max-width:700px){#wallui .wt small{display:none}#wallui .wt{min-width:120px}#wallui{top:64px}}
+body.wallmode #lookbtn,body.wallmode #sandbtn,body.wallmode #mini{display:none}
 #lockexit{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;min-height:44px;padding:0 22px;border-radius:22px;background:var(--g800);color:#fff;font-weight:600;letter-spacing:.1em;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #lockmsg{position:fixed;right:18px;top:84px;z-index:8;max-width:min(420px,60vw);padding:10px 16px;border-radius:14px;background:rgba(20,26,22,.82);color:#fff;font-size:14px;line-height:1.5;opacity:0;transform:translateY(-6px);transition:.25s;pointer-events:none}
 #lockmsg.show{opacity:1;transform:none}
@@ -236,6 +246,9 @@ body.talking #callbtn{display:none}
     <div class="grp"><span>電池</span><button data-bat="ok">正常</button><button data-bat="low">電量不足</button><button data-bat="dead">沒電</button></div>
   </div>
 </div>
+<div id="wallui" hidden>
+  <div class="wb"><button id="wallprev" aria-label="上一面牆">‹</button><div class="wt"><b id="walltitle"></b><small>點牆上的圖示看說明・滾輪放大・拖曳移動</small></div><button id="wallnext" aria-label="下一面牆">›</button><button id="wallexit" class="ex">離開</button></div>
+</div>
 <button id="ekexit">✕ 離開電子表版</button>
 <div id="planbox" hidden><div class="pin"><div class="ph"><b id="plantitle"></b><button id="planclose" aria-label="關閉">✕</button></div><img id="planimg" alt="格局圖"><small>格局圖僅供參考，實際以合約圖說為準。</small></div></div>
 <div id="fade" aria-hidden="true"></div>
@@ -268,7 +281,8 @@ body.talking #callbtn{display:none}
 new MutationObserver(()=>document.body.classList.toggle('talking',!document.getElementById('dlg').hidden)).observe(document.getElementById('dlg'),{attributes:true,attributeFilter:['hidden']});}</script>
 <script src="lock.js?v=3"></script>
 <script src="floor1.js?v=25"></script>
-<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=35';document.body.appendChild(t)};
-Promise.all(['500 20px "Noto Sans TC"','700 20px "Noto Sans TC"','400 20px "Poppins"'].map(f=>document.fonts.load(f,'萬象の丘 A'))).then(go,go);setTimeout(go,2500);}</script>
+<script src="b1walls.js?v=1"></script>
+<script>{const go=()=>{if(go.d)return;go.d=1;const t=document.createElement('script');t.src='app.js?v=36';document.body.appendChild(t)};
+Promise.all(['500 20px "Noto Sans TC"','700 20px "Noto Sans TC"','900 20px "Noto Sans TC"','400 20px "Poppins"'].map(f=>document.fonts.load(f,'萬象の丘 A'))).then(go,go);setTimeout(go,2500);}</script>
 </body>
 </html>
