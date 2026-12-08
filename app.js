@@ -554,6 +554,7 @@ addEventListener('keydown', e => {
   if (orbMode() && (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_')) { zoom(e.key === '-' || e.key === '_' ? 1.12 : 1 / 1.12); e.preventDefault(); }
   if (k === 'escape' && !planBox.hidden) { closePlan(); return; }
   if (k === 'escape' && cam.mode === 'dh') { exitDH(); return; }
+  if (k === 'escape' && cam.mode === 'lock') { exitLock(); return; }
   if (k === 'escape') { if (cam.mode === 'sand') exitSand(); else if (cam.mode === 'ek') exitEK(); else closeDialog(); }
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -599,11 +600,12 @@ function hoverCheck(cx, cy, force) {
     const btns = FL.id === 'b1' ? BTN_HIT : (cam.mode === 'walk' ? [...((F1 && F1.planButtons) || []), ...((F1 && F1.dhButtons) || [])] : []);
     hoverBtn = near(btns, 7); click = hoverBtn;
     if (!click && cam.mode === 'sand') click = near(SAND.lmMeshes, 20);
+    if (!click && LOCK && FL.id === 'f1' && (cam.mode === 'lock' || cam.mode === 'walk')) click = near(LOCK.hits, cam.mode === 'lock' ? 3 : 4.5);
     if (!click && cam.mode === 'walk') {
       click = near(FL.id === 'b1' ? [SAND.plate] : SCR.map(o => o.mesh), 9) || near(FL.stairMeshes || [], 9);
     }
   }
-  const c = click ? 'pointer' : (cam.mode === 'walk' && lookOn ? 'default' : '');
+  const c = click ? 'pointer' : (cam.mode === 'walk' && lookOn ? 'default' : cam.mode === 'lock' ? 'default' : '');
   if (canvas.style.cursor !== c) canvas.style.cursor = c;
 }
 function setLook(on) { lookOn = on; try { localStorage.setItem('lookOn', on ? '1' : '0'); } catch (e) {} const b = $('lookbtn'); if (b) { b.classList.toggle('on', on); b.querySelector('b').textContent = on ? '開' : '關'; } }
@@ -630,6 +632,7 @@ canvas.addEventListener('pointermove', e => {
       else if (orbMode() && panBtn) panOrb(dx, dy);
       else if (cam.mode === 'sand') orbitSand(-dx * 0.006, -dy * 0.005, 1);
       else if (cam.mode === 'dh') orbitDH(-dx * 0.006, -dy * 0.005, 1);
+      else if (cam.mode === 'lock') { lockCam.yaw = clamp(lockCam.yaw - dx * 0.004, -0.95, 0.95); lockCam.pitch = clamp(lockCam.pitch + dy * 0.003, -0.55, 0.7); lockCam.fly = null; }
       else { cam.yawT += dx * 0.0042; cam.pitchT = clamp(cam.pitchT + dy * 0.0032, -0.75, 0.5); }
     }
   } else if (ptrs.size === 2) {
@@ -649,6 +652,7 @@ function zoom(f) {
   if (cam.mode === 'over') cam.oDist = clamp(cam.oDist * f, 6, 30);
   else if (cam.mode === 'sand') orbitSand(0, 0, f);
   else if (cam.mode === 'dh') orbitDH(0, 0, f);
+  else if (cam.mode === 'lock') { lockCam.dist = clamp(lockCam.dist * f, 0.26, 0.95); lockCam.fly = null; }
   else fovZoomT = clamp(fovZoomT * (f > 1 ? 1.06 : f < 1 ? 1 / 1.06 : 1), 0.62, 1.22);
 }
 function clampRoom(v) { v.x = clamp(v.x, 0.15, ROOM.w - 0.15); v.z = clamp(v.z, 0.15, ROOM.d - 0.15); v.y = clamp(v.y, 0.3, 5.2); if (v.x > STAIR.x0 - 0.15 && v.z < STAIR.z1 + 0.1) v.x = STAIR.x0 - 0.15; return v; }
@@ -662,6 +666,8 @@ function setNdc(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx 
 function tapAt(cx, cy) {
   if (frozen) return;
   setNdc(cx, cy);
+  if (cam.mode === 'lock') { const h = LOCK && ray.intersectObjects(LOCK.hits, false)[0]; if (h) LOCK.tap(h.object); return; }
+  if (FL.id === 'f1' && LOCK && cam.mode === 'walk') { const h = ray.intersectObjects(LOCK.hits, false)[0], fh = ray.intersectObjects(FL.floors, false)[0]; if (h && h.distance < 4.5 && (!fh || h.distance < fh.distance)) { enterLock(); return; } }
   const onB1 = FL.id === 'b1';
   if (onB1) {
     const hb = ray.intersectObjects(BTN_HIT, false)[0];
@@ -853,6 +859,44 @@ orbUI.querySelectorAll('button[data-a]').forEach(b => {
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { orbHold = null; }));
 });
 
+/* ================= 電子鎖操作模式：鏡頭移到吧檯上的電子鎖正前方 =================
+   電子鎖在畫面右側，左側留給銷售人員的教學框（不會擋住鎖）。拖曳可稍微轉角度、滾輪拉近拉遠。 */
+const LOCK = F1 && F1.lock;
+const lockCam = { pos: new T.Vector3(), tgt: new T.Vector3(), fly: null, yaw: 0, pitch: 0.05, dist: 0.5 };
+const lockUI = $('lockui'), lockBtn = $('lockbtn'), lockMsg = $('lockmsg');
+let lockMsgT = null;
+if (F1) F1.onLockMsg = t => { lockMsg.textContent = t; lockMsg.classList.add('show'); clearTimeout(lockMsgT); lockMsgT = setTimeout(() => lockMsg.classList.remove('show'), 4200); };
+function lockView(out) {
+  const c = LOCK.center(), n = LOCK.normal(), up = new T.Vector3(0, 1, 0), left = new T.Vector3().crossVectors(n, up).normalize().negate();
+  const wide = innerWidth >= 900;
+  const tgt = c.clone().addScaledVector(left, wide ? 0.11 : 0).add(new T.Vector3(0, wide ? -0.11 : -0.16, 0));
+  const d = n.clone().applyAxisAngle(up, lockCam.yaw); const side = new T.Vector3().crossVectors(up, d).normalize(); d.applyAxisAngle(side, -lockCam.pitch);
+  out.tgt.copy(tgt); out.pos.copy(tgt).addScaledVector(d, lockCam.dist); return out;
+}
+function enterLock() {
+  if (!LOCK || FL.id !== 'f1' || cam.mode !== 'walk' || switching) return;
+  closePlan(); path = null; marker.visible = false;
+  if (cur) dismiss();
+  const dir = new T.Vector3(); camera.getWorldDirection(dir);
+  lockCam.pos.copy(camera.position); lockCam.tgt.copy(camera.position).add(dir);
+  lockCam.yaw = -0.12; lockCam.pitch = 0.12; lockCam.dist = innerWidth >= 900 ? 0.72 : 0.85;
+  cam.mode = 'lock'; document.body.classList.add('lockmode'); lockUI.hidden = false; syncLockUI();
+  const v = lockView({ pos: new T.Vector3(), tgt: new T.Vector3() }); flyCam(lockCam, v.pos, v.tgt, 1.1);
+  F1.onLockMsg('點觸控面板輸入密碼，或點桌上的感應卡、滑蓋、把手試試看');
+}
+function exitLock() { if (cam.mode !== 'lock') return; cam.mode = 'walk'; lockCam.fly = null; document.body.classList.remove('lockmode'); lockUI.hidden = true; if (cur && cur === LOCK_TUT) dismiss(); if (LOCK) LOCK.hint(null); }
+function syncLockUI() {
+  if (!LOCK) return;
+  lockUI.querySelectorAll('[data-vol]').forEach(b => b.classList.toggle('on', b.dataset.vol === LOCK.volume));
+  lockUI.querySelectorAll('[data-bat]').forEach(b => b.classList.toggle('on', b.dataset.bat === LOCK.battery));
+}
+lockBtn.addEventListener('click', enterLock);
+$('lockexit').addEventListener('click', exitLock);
+lockUI.querySelectorAll('[data-vol]').forEach(b => b.addEventListener('click', () => { LOCK.setVolume(b.dataset.vol); syncLockUI(); }));
+lockUI.querySelectorAll('[data-bat]').forEach(b => b.addEventListener('click', () => { LOCK.setBattery(b.dataset.bat); syncLockUI(); }));
+const LOCK_TUT = (window.SHOWROOM && window.SHOWROOM.lockTutorial) || null;
+$('locktut').addEventListener('click', () => callSales(true));
+
 /* ================= 沙盤模式 ================= */
 const sandUI = $('sandui'), sinfo = $('sinfo');
 const toWorld = v => new T.Vector3(TABLE.x + v[0] * K, TABLE.y + v[1] * K, TABLE.z + v[2] * K);
@@ -922,9 +966,16 @@ function placeGuide() {
   }
   return [ax + 0.8, az];
 }
-function callSales() {
+function callSales(lockTut) {
   if (frozen) return;
   if (cam.mode === 'sand') exitSand();
+  if (cam.mode === 'lock' && LOCK_TUT) {
+    stopNoise(); setWindow(false); active = -1; cur = LOCK_TUT; lineIdx = 0;
+    guide.visible = false; guide.position.set(avatar.position.x, 0, avatar.position.z);
+    dTitle.textContent = cur.title; dAct.hidden = true; $('dnote').hidden = true;
+    dlg.hidden = false; requestAnimationFrame(() => dlg.classList.add('show'));
+    showLine(); return;
+  }
   const i = zoneAt(avatar.position.x, avatar.position.z);
   stopNoise(); setWindow(false);
   active = i; cur = i >= 0 ? FL.spots[i] : GREET; lineIdx = 0;
@@ -941,6 +992,7 @@ function callSales() {
 }
 function showLine() {
   const text = cur.lines[lineIdx] || '';
+  if (LOCK && cur.hints) LOCK.hint(cur.hints[lineIdx] || null);
   dPrev.disabled = lineIdx === 0; dNext.textContent = lineIdx < cur.lines.length - 1 ? '下一段' : '謝謝';
   dCount.textContent = `${lineIdx + 1} / ${cur.lines.length}`;
   if (typing) clearInterval(typing);
@@ -1015,7 +1067,7 @@ function setFloor(id) {
   stairBtn.textContent = FL.stair.label; stairBtn.hidden = true; zoneT = 0;
 }
 function goFloor(id, at) {
-  exitEK(); exitDH(); closePlan();
+  exitEK(); exitDH(); exitLock(); closePlan();
   if (switching || !FLOORS[id] || (FL.id === id && !at)) return;
   switching = true; frozen = true; dismiss(); exitSand();
   fade.classList.add('on');
@@ -1138,8 +1190,10 @@ function step() {
   if (cam.goalYaw !== null) { cam.yawT = angLerp(cam.yawT, cam.goalYaw, Math.min(1, dt * 3)); if (Math.abs(angLerp(cam.yawT, cam.goalYaw, 1) - cam.yawT) < 0.01) cam.goalYaw = null; }
   cam.yaw = angLerp(cam.yaw, cam.yawT, Math.min(1, dt * 12)); cam.pitch += (cam.pitchT - cam.pitch) * Math.min(1, dt * 12);
   if (Math.abs(fovZoomT - fovZoom) > 0.0005) { fovZoom += (fovZoomT - fovZoom) * Math.min(1, dt * 8); resize(); }
-  if (cur && Math.hypot(guide.position.x - avatar.position.x, guide.position.z - avatar.position.z) > 3.0) dismiss();
+  if (cur && cur !== LOCK_TUT && Math.hypot(guide.position.x - avatar.position.x, guide.position.z - avatar.position.z) > 3.0) dismiss();
+  if (LOCK && FL.id === 'f1') LOCK.update(dt);
   zoneT -= dt; if (zoneT <= 0) { zoneT = 0.3; const zi = zoneAt(avatar.position.x, avatar.position.z); const txt = zi >= 0 ? '介紹：' + FL.spots[zi].title : '走近展示牆再呼叫'; if (callSub.textContent !== txt) callSub.textContent = txt; const se = FL.id === 'f1' && (zi === 0 || zi === 3) && cam.mode === 'walk'; if (ekBtn.hidden === se) ekBtn.hidden = !se;
+    const sl = !!LOCK && FL.id === 'f1' && zi === 2 && cam.mode === 'walk'; if (lockBtn.hidden === sl) lockBtn.hidden = !sl;
     const ax = avatar.position.x, az = avatar.position.z, ss = FL.id === 'b1' && cam.mode === 'walk' && Math.abs(ax - TABLE.x) < H2 + 1.3 && Math.abs(az - TABLE.z) < H2 + 1.3; if (sandBtn.hidden === ss) sandBtn.hidden = !ss; }
   if (guide.visible) {
     const ud = guide.userData, B = ud.base;
@@ -1170,6 +1224,9 @@ function step() {
     orbKeys(dt);
   } else if (cam.mode === 'dh') {
     tickCam(dhCam); camera.position.copy(dhCam.pos); camera.lookAt(dhCam.tgt); orbKeys(dt);
+  } else if (cam.mode === 'lock') {
+    if (lockCam.fly) tickCam(lockCam); else { const v = lockView({ pos: new T.Vector3(), tgt: new T.Vector3() }); lockCam.pos.lerp(v.pos, Math.min(1, dt * 10)); lockCam.tgt.lerp(v.tgt, Math.min(1, dt * 10)); }
+    camera.position.copy(lockCam.pos); camera.lookAt(lockCam.tgt);
   } else {
     // 第一人稱：鏡頭就在訪客眼睛的位置（走路時微微起伏）
     bob += speed * dt * 8; const by = reduce ? 0 : Math.sin(bob) * 0.006 * Math.min(1, speed);
@@ -1189,5 +1246,5 @@ camTarget.set(START.x, EYE, START.z); let bob = 0;
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;
 document.body.classList.add('ready');
 requestAnimationFrame(step);
-window.__showroom = { hoverCheck, camera, enterDH, exitDH, orbOnce, dhCam, sandCam, openPlan, F1, enterEK, exitEK, cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
+window.__showroom = { enterLock, exitLock, LOCK, lockCam, hoverCheck, camera, enterDH, exitDH, orbOnce, dhCam, sandCam, openPlan, F1, enterEK, exitEK, cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
 })();

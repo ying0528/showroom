@@ -205,9 +205,8 @@ window.buildFloor1 = function (ctx, G) {
   const CX0 = 4.4, CX1 = 5.3, CZ0 = 3.2, CZ1 = 5.4;
   { const cx = (CX0 + CX1) / 2;
     shade(addBox(CX1 - CX0, 1.05, CZ1 - CZ0, marbleMat, cx, 0.525, (CZ0 + CZ1) / 2, G)); addBox(CX1 - CX0 + 0.06, 0.03, CZ1 - CZ0 + 0.06, marbleMat, cx, 1.065, (CZ0 + CZ1) / 2, G);
-    [[CX1 - 0.15, 4.9], [CX1 - 0.15, 4.5], [CX1 - 0.15, 4.1]].forEach(([x, z]) => { addBox(0.05, 0.32, 0.1, std(0x2a2c30, .3, .6), x, 1.24, z, G); addBox(0.01, 0.12, 0.07, 0x9fd3ff, x + 0.027, 1.3, z, G); });
-    addBox(0.02, 0.35, 0.28, 0xf2f2f2, CX1 - 0.1, 1.25, 5.15, G);
-    addBox(0.3, 0.45, 0.3, 0xf5f5f2, cx, 1.3, CZ0 + 0.25, G);
+    // 吧檯上只放一組可操作的電子鎖實物（WAFERLOCK 維夫拉克，門片樣品，面向客人）
+    if (window.buildLock) out.lock = window.buildLock(ctx, G, { x: CX1 - 0.3, y: 1.08, z: 4.3, ry: Math.PI / 2, onMsg: t => out.onLockMsg && out.onLockMsg(t) });
     // 飲料冰櫃（照片）在吧檯前端
     shade(addBox(0.8, 0.95, 0.55, 0x2a2a2a, cx - 0.05, 0.475, CZ1 + 0.3, G)); plane(0.74, 0.5, basic(tex('fridge')), cx - 0.05, 0.62, CZ1 + 0.576); addBox(0.82, 0.04, 0.57, 0xeeeeee, cx - 0.05, 0.97, CZ1 + 0.3, G);
     // 吧檯後方：小冰箱、垃圾桶
