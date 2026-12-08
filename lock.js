@@ -58,9 +58,17 @@ window.buildLock = function (ctx, parent, opts) {
   [ros, neck, arm, tip].forEach(m => { m.castShadow = true; hit(m, 'lever'); });
 
   // 下方滑蓋：往下滑開露出機械鑰匙孔
-  const cyl = new T.Group(); cyl.position.set(0, -0.105, 0.016); P.add(cyl);
-  const hole = new T.Mesh(new T.CylinderGeometry(0.0095, 0.0095, 0.006, 28), std(0xb8a06a, .3, .9)); hole.rotation.x = Math.PI / 2; cyl.add(hole);
-  addBox(0.0016, 0.012, 0.0062, 0x2a2a2a, 0, 0, 0.0005, cyl);
+  // 滑蓋下方：深色內凹底板＋鍍鉻鎖心（鎖心中央是垂直的鑰匙槽）
+  const CY = -0.08;
+  addBox(PW - 0.01, 0.056, 0.0012, std(0x2b2d30, .6, .4), 0, CY + 0.001, 0.0203, P);
+  const cyl = new T.Group(); cyl.position.set(0, CY, 0.0206); P.add(cyl);
+  const chrome = std(0xeef0f2, .25, .45);
+  const ring = new T.Mesh(new T.CylinderGeometry(0.0105, 0.0112, 0.0026, 36), chrome); ring.rotation.x = Math.PI / 2; ring.position.z = 0.0013; cyl.add(ring);
+  const plug = new T.Mesh(new T.CylinderGeometry(0.0074, 0.0074, 0.0006, 32), std(0xd9dce0, .3, .4)); plug.rotation.x = Math.PI / 2; plug.position.z = 0.0028; cyl.add(plug);
+  const slotM = new T.MeshBasicMaterial({ color: 0x0b0b0c });
+  const slot = new T.Mesh(new T.PlaneGeometry(0.0016, 0.0105), slotM); slot.position.z = 0.0032; cyl.add(slot);
+  const slot2 = new T.Mesh(new T.PlaneGeometry(0.0034, 0.0014), slotM); slot2.position.set(0.0008, -0.0032, 0.00321); cyl.add(slot2);
+  [ring, plug].forEach(m => hit(m, 'keyhole'));
   const cover = new T.Group(); P.add(cover);
   const cv1 = addBox(PW - 0.002, 0.118, 0.0075, steelC, 0, -0.106, 0.0205, cover); hit(cv1, 'cover');
   addBox(0.02, 0.003, 0.0078, std(0x9a9c9f, .4, .8), 0, -0.155, 0.0207, cover);    // 推滑凹槽
@@ -81,14 +89,30 @@ window.buildLock = function (ctx, parent, opts) {
   const CARD_HOME = { p: new T.Vector3(TX - 0.06, trayTop + 0.043, TZ - 0.008), r: new T.Euler(Math.PI / 2 - 0.22, 0, 0) };
   card.position.copy(CARD_HOME.p); card.rotation.copy(CARD_HOME.r);
 
+  // 機械鑰匙：鎳色、圓頭有吊孔、刀身有齒（平放在托架上，刀身朝 +x）
   const key = new T.Group(); g.add(key);
-  const brass = std(0xc8a55a, .3, .9);
-  const bow = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.003, 24), brass); bow.position.x = -0.022; key.add(bow);
-  const blade = addBox(0.04, 0.003, 0.008, brass, 0.01, 0, 0, key);
-  [bow, blade].forEach(m => { m.castShadow = true; hit(m, 'key-obj'); });
-  const KEY_HOME = { p: new T.Vector3(TX + 0.015, trayTop + 0.003, TZ + 0.004), r: new T.Euler(0, 0, 0) };
-  key.position.copy(KEY_HOME.p); key.rotation.copy(KEY_HOME.r); key.visible = false;
-
+  const nickel = std(0xe4e1da, .3, .45);   // 場景沒有環境反射，金屬度調低才不會發黑
+  { const sh = new T.Shape();
+    sh.moveTo(-0.004, 0.0052); sh.lineTo(0.0, 0.0052); sh.lineTo(0.0, 0.0036); sh.lineTo(0.031, 0.0036); sh.lineTo(0.0345, 0.0008);
+    // 齒（由刀尖往回）
+    const teeth = [[0.032, -0.0018], [0.029, -0.0036], [0.026, -0.0021], [0.0225, -0.0042], [0.019, -0.0024], [0.0155, -0.0044], [0.012, -0.0026], [0.0085, -0.0040], [0.005, -0.0028], [0.002, -0.0038]];
+    teeth.forEach(([x, y]) => sh.lineTo(x, y));
+    sh.lineTo(0.0, -0.0038); sh.lineTo(0.0, -0.0052); sh.lineTo(-0.004, -0.0052);
+    sh.absarc(-0.0165, 0, 0.0135, -0.395, 0.395, true);   // 圓頭
+    sh.closePath();
+    const holeP = new T.Path(); holeP.absarc(-0.024, 0, 0.0032, 0, Math.PI * 2, false); sh.holes.push(holeP);
+    const geo = new T.ExtrudeGeometry(sh, { depth: 0.0022, bevelEnabled: true, bevelThickness: 0.0004, bevelSize: 0.0004, bevelSegments: 2, curveSegments: 24 });
+    geo.translate(0, 0, -0.0011); geo.rotateX(-Math.PI / 2);
+    const km = new T.Mesh(geo, nickel); km.castShadow = true; key.add(km); hit(km, 'key-obj');
+    // 刀身上的鑰匙溝槽
+    const groove = new T.Mesh(new T.BoxGeometry(0.028, 0.0004, 0.0012), std(0xa29f98, .5, .3)); groove.position.set(0.0155, 0.0016, 0.0006); key.add(groove);
+    const groove2 = groove.clone(); groove2.position.y = -0.0016; key.add(groove2);
+    // 圓頭上的品牌壓印
+    const lab = new T.Mesh(new T.PlaneGeometry(0.014, 0.005), new T.MeshBasicMaterial({ transparent: true, map: ctex(140, 50, (c, w, h) => { c.fillStyle = '#7d7a73'; c.font = `700 30px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('WL', w / 2, h / 2 + 2); }) }));
+    lab.rotation.x = -Math.PI / 2; lab.position.set(-0.0135, 0.00155, 0.0055); key.add(lab);
+  }
+  const KEY_HOME = { p: new T.Vector3(TX + 0.012, trayTop + 0.011, TZ + 0.012), q: new T.Quaternion().setFromEuler(new T.Euler(1.2, 0, 0.18)) };   // 斜靠在托架上，鑰匙正面朝外
+  key.position.copy(KEY_HOME.p); key.quaternion.copy(KEY_HOME.q);
   const bat = new T.Group(); g.add(bat);
   const batM = new T.Mesh(new T.BoxGeometry(0.026, 0.048, 0.0175), [std(0x2a2a2c, .5), std(0x2a2a2c, .5), std(0xb9bcc0, .3, .8), std(0x2a2a2c, .5), new T.MeshStandardMaterial({ roughness: .5, map: ctex(64, 128, (c, w, h) => { c.fillStyle = '#e1b12c'; c.fillRect(0, 0, w, h); c.fillStyle = '#222'; c.fillRect(0, 76, w, h); c.fillStyle = '#222'; c.font = `700 26px ${FONT}`; c.fillText('9V', 14, 50); }) }), std(0x2a2a2c, .5)]);
   batM.castShadow = true; bat.add(batM); hit(batM, 'battery');
@@ -168,16 +192,27 @@ window.buildLock = function (ctx, parent, opts) {
   }
   function toggleCover() {
     S.coverOpen = !S.coverOpen; const a = cover.position.y, b = S.coverOpen ? -0.06 : 0;
-    tween(cover.position, 'y', a, b, .35); key.visible = S.coverOpen; tone(600, .03);
-    msg(S.coverOpen ? '滑蓋已往下滑開，露出機械鑰匙孔：點桌上的鑰匙開門' : '滑蓋已關上');
+    tween(cover.position, 'y', a, b, .35); tone(600, .03);
+    msg(S.coverOpen ? '滑蓋已往下滑開，露出機械鑰匙孔：點托架上的鑰匙開門' : '滑蓋已關上');
   }
+  // 插鑰匙：飛到鎖心正前方 → 立起來對準垂直鑰匙槽 → 插入 → 順時針轉 90° 開鎖 → 轉回、拔出放回托架
+  const qIns = new T.Quaternion().setFromEuler(new T.Euler(0, Math.PI / 2, 0)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI / 2));
+  const qTmp = new T.Quaternion(), qTurn = new T.Quaternion(), XAX = new T.Vector3(1, 0, 0);
   function useKey() {
-    if (S.busy || !S.coverOpen) return; S.busy = true;
-    const tgt = new T.Vector3(PX + 0.032, PY - 0.105, PZ + 0.02), from = key.position.clone();
-    anim(0.6, k => { key.position.lerpVectors(from, tgt, ease(k)); key.rotation.set(0, (1 - ease(k)) * KEY_HOME.r.y + ease(k) * Math.PI / 2 * 0, ease(k) * 0); key.rotation.z = 0; key.rotation.y = KEY_HOME.r.y * (1 - ease(k)) - ease(k) * Math.PI / 2; }, () => {
-      anim(0.35, k => { key.rotation.x = -ease(k) * Math.PI / 2; }, () => {
-        unlock('機械鑰匙'); S.awake = Math.max(S.awake, 4);
-        setTimeout(() => anim(0.6, k => { key.rotation.x = -(1 - ease(k)) * Math.PI / 2; key.position.lerpVectors(tgt, KEY_HOME.p, ease(k)); key.rotation.y = -Math.PI / 2 * (1 - ease(k)) + KEY_HOME.r.y * ease(k); }, () => { S.busy = false; }), 600);
+    if (S.busy) return;
+    if (!S.coverOpen) { msg('鑰匙孔藏在面板下方的滑蓋裡：請先點滑蓋，把它往下推開'); return; }
+    S.busy = true;
+    const ins = new T.Vector3(PX, PY + CY, PZ + 0.0236), near = ins.clone(); near.z += 0.045;
+    const from = key.position.clone(), q0 = key.quaternion.clone();
+    anim(0.7, k => { const e = ease(k); key.position.lerpVectors(from, near, e); qTmp.copy(q0).slerp(qIns, e); key.quaternion.copy(qTmp); }, () => {
+      anim(0.35, k => key.position.lerpVectors(near, ins, ease(k)), () => {
+        tone(420, .05, 0, 'triangle');
+        anim(0.4, k => { key.quaternion.copy(qIns).multiply(qTurn.setFromAxisAngle(XAX, -ease(k) * Math.PI / 2)); }, () => {
+          unlock('機械鑰匙'); S.awake = Math.max(S.awake, 4);
+          setTimeout(() => anim(0.35, k => { key.quaternion.copy(qIns).multiply(qTurn.setFromAxisAngle(XAX, -(1 - ease(k)) * Math.PI / 2)); }, () =>
+            anim(0.3, k => key.position.lerpVectors(ins, near, ease(k)), () =>
+              anim(0.6, k => { const e = ease(k); key.position.lerpVectors(near, KEY_HOME.p, e); qTmp.copy(qIns).slerp(KEY_HOME.q, e); key.quaternion.copy(qTmp); }, () => { S.busy = false; }))), 700);
+        });
       });
     });
   }
@@ -208,7 +243,7 @@ window.buildLock = function (ctx, parent, opts) {
       if (d.kind === 'key') pressKey(d.k);
       else if (d.kind === 'card') useCard();
       else if (d.kind === 'cover') toggleCover();
-      else if (d.kind === 'key-obj') useKey();
+      else if (d.kind === 'key-obj' || d.kind === 'keyhole') useKey();
       else if (d.kind === 'battery') use9V();
       else if (d.kind === 'lever') turnLever();
       return true;
