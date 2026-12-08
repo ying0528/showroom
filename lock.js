@@ -146,8 +146,11 @@ window.buildLock = function (ctx, parent, opts) {
   function tween(obj, prop, a, b, d, done) { S.anims.push({ obj, prop, a, b, d, t: 0, done }); }
 
   function pressKey(k) {
+    // 面板暗著的時候，第一下觸碰只會喚醒（按鍵亮起），不會輸入數字；亮了之後再按才算輸入
+    const asleep = !(S.awake > 0);
     if (!wake()) { msg('沒電了：按鍵沒有反應，可用 9V 電池接觸面板底部的接點暫時供電，或用機械鑰匙開門'); return; }
     if (S.blockT > 0) { sErr(); msg(`鍵盤暫停中，請 ${Math.ceil(S.blockT)} 秒後再試`); return; }
+    if (asleep) { tone(1320, .04); if (S.battery !== 'low') msg('面板已亮起，請輸入密碼（示範密碼 1234，按 # 確認）'); draw(); return; }
     S.pressed = k; S.pressT = 0.18; tone(1760, .05);
     if (k === '*') { S.input = ''; msg('已清除，請重新輸入密碼'); }
     else if (k === '#') { if (!S.input) msg('請先輸入密碼，再按 #'); else if (S.input === PIN) unlock('密碼'); else fail(); }
