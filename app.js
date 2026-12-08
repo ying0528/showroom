@@ -652,7 +652,7 @@ function zoom(f) {
   if (cam.mode === 'over') cam.oDist = clamp(cam.oDist * f, 6, 30);
   else if (cam.mode === 'sand') orbitSand(0, 0, f);
   else if (cam.mode === 'dh') orbitDH(0, 0, f);
-  else if (cam.mode === 'lock') { lockCam.dist = clamp(lockCam.dist * f, 0.26, 0.95); lockCam.fly = null; }
+  else if (cam.mode === 'lock') { lockCam.dist = clamp(lockCam.dist * f, 0.22, 0.95); lockCam.fly = null; }
   else fovZoomT = clamp(fovZoomT * (f > 1 ? 1.06 : f < 1 ? 1 / 1.06 : 1), 0.62, 1.22);
 }
 function clampRoom(v) { v.x = clamp(v.x, 0.15, ROOM.w - 0.15); v.z = clamp(v.z, 0.15, ROOM.d - 0.15); v.y = clamp(v.y, 0.3, 5.2); if (v.x > STAIR.x0 - 0.15 && v.z < STAIR.z1 + 0.1) v.x = STAIR.x0 - 0.15; return v; }
@@ -867,9 +867,12 @@ const lockUI = $('lockui'), lockBtn = $('lockbtn'), lockMsg = $('lockmsg');
 let lockMsgT = null;
 if (F1) F1.onLockMsg = t => { lockMsg.textContent = t; lockMsg.classList.add('show'); clearTimeout(lockMsgT); lockMsgT = setTimeout(() => lockMsg.classList.remove('show'), 4200); };
 function lockView(out) {
-  const c = LOCK.center(), n = LOCK.normal(), up = new T.Vector3(0, 1, 0), left = new T.Vector3().crossVectors(n, up).normalize().negate();
+  const n = LOCK.normal(), up = new T.Vector3(0, 1, 0), left = new T.Vector3().crossVectors(n, up).normalize().negate();
   const wide = innerWidth >= 900;
-  const tgt = c.clone().addScaledVector(left, wide ? 0.11 : 0).add(new T.Vector3(0, wide ? -0.11 : -0.16, 0));
+  // 拉近時畫面中心自動移到觸控面板，面板不會跑到畫面上緣
+  const k = clamp((0.5 - lockCam.dist) / (0.5 - 0.22), 0, 1);
+  // 寬螢幕：畫面中心放在鎖的左邊一點 → 鎖在畫面中間偏右、托架在右側，左邊留給教學框
+  const tgt = (wide ? LOCK.at(-0.075, -0.03) : LOCK.at(0.07, -0.07)).lerp(LOCK.at(wide ? -0.03 : 0, 0.078), k);
   const d = n.clone().applyAxisAngle(up, lockCam.yaw); const side = new T.Vector3().crossVectors(up, d).normalize(); d.applyAxisAngle(side, -lockCam.pitch);
   out.tgt.copy(tgt); out.pos.copy(tgt).addScaledVector(d, lockCam.dist); return out;
 }
@@ -879,7 +882,7 @@ function enterLock() {
   if (cur) dismiss();
   const dir = new T.Vector3(); camera.getWorldDirection(dir);
   lockCam.pos.copy(camera.position); lockCam.tgt.copy(camera.position).add(dir);
-  lockCam.yaw = -0.12; lockCam.pitch = 0.12; lockCam.dist = innerWidth >= 900 ? 0.72 : 0.85;
+  lockCam.yaw = -0.08; lockCam.pitch = 0.04; lockCam.dist = innerWidth >= 900 ? 0.5 : 0.62;
   cam.mode = 'lock'; document.body.classList.add('lockmode'); lockUI.hidden = false; syncLockUI();
   const v = lockView({ pos: new T.Vector3(), tgt: new T.Vector3() }); flyCam(lockCam, v.pos, v.tgt, 1.1);
   F1.onLockMsg('點觸控面板輸入密碼，或點桌上的感應卡、滑蓋、把手試試看');

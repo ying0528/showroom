@@ -67,13 +67,18 @@ window.buildLock = function (ctx, parent, opts) {
   // 底部 9V 外接供電接點
   [-0.008, 0.008].forEach(x => addBox(0.004, 0.002, 0.004, std(0xd4b05a, .3, .9), x, -PH / 2 - 0.001, 0.012, P));
 
-  /* ---------- 桌上的感應卡、鑰匙、9V 電池 ---------- */
+  /* ---------- 門片上的壓克力小托架：放感應卡、9V 電池、鑰匙（近看時都在畫面內） ---------- */
+  const TY = PY - 0.13, TZ = PZ + 0.03, TX = 0.15;
+  const acrylic = new T.MeshStandardMaterial({ color: 0xeaf3f6, transparent: true, opacity: .35, roughness: .05, metalness: .1 });
+  addBox(0.2, 0.006, 0.06, acrylic, TX, TY, TZ, g); addBox(0.2, 0.025, 0.004, acrylic, TX, TY + 0.0125, TZ + 0.028, g);
+  [-0.098, 0.098].forEach(dx => addBox(0.004, 0.025, 0.06, acrylic, TX + dx, TY + 0.0125, TZ, g));
+  const trayTop = TY + 0.003;
   const card = new T.Group(); g.add(card);
   const cardT = ctex(256, 160, (c, w, h) => { c.fillStyle = '#f6f7f8'; c.fillRect(0, 0, w, h); c.fillStyle = '#0f5a2e'; c.font = `700 30px ${FONT}`; c.fillText('WAFERLOCK', 18, 46); c.fillStyle = '#7a7f86'; c.font = `500 20px ${FONT}`; c.fillText('Mifare 感應卡', 18, 82);
     c.strokeStyle = '#b6bcc4'; c.lineWidth = 3; for (let r = 18; r < 60; r += 13) { c.beginPath(); c.arc(w - 50, h - 48, r, -1.1, 1.1); c.stroke(); } });
   const cardM = new T.Mesh(new T.BoxGeometry(0.054, 0.0012, 0.0856), [std(0xeeeeee, .5), std(0xeeeeee, .5), new T.MeshStandardMaterial({ map: cardT, roughness: .4 }), std(0xeeeeee, .5), std(0xeeeeee, .5), std(0xeeeeee, .5)]);
   cardM.castShadow = true; card.add(cardM); hit(cardM, 'card');
-  const CARD_HOME = { p: new T.Vector3(0.17, 0.0206, 0.13), r: new T.Euler(0, 0.35, 0) };
+  const CARD_HOME = { p: new T.Vector3(TX - 0.06, trayTop + 0.043, TZ - 0.008), r: new T.Euler(Math.PI / 2 - 0.22, 0, 0) };
   card.position.copy(CARD_HOME.p); card.rotation.copy(CARD_HOME.r);
 
   const key = new T.Group(); g.add(key);
@@ -81,13 +86,13 @@ window.buildLock = function (ctx, parent, opts) {
   const bow = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.003, 24), brass); bow.position.x = -0.022; key.add(bow);
   const blade = addBox(0.04, 0.003, 0.008, brass, 0.01, 0, 0, key);
   [bow, blade].forEach(m => { m.castShadow = true; hit(m, 'key-obj'); });
-  const KEY_HOME = { p: new T.Vector3(0.2, 0.022, -0.02), r: new T.Euler(0, -0.4, 0) };
+  const KEY_HOME = { p: new T.Vector3(TX + 0.015, trayTop + 0.003, TZ + 0.004), r: new T.Euler(0, 0, 0) };
   key.position.copy(KEY_HOME.p); key.rotation.copy(KEY_HOME.r); key.visible = false;
 
   const bat = new T.Group(); g.add(bat);
   const batM = new T.Mesh(new T.BoxGeometry(0.026, 0.048, 0.0175), [std(0x2a2a2c, .5), std(0x2a2a2c, .5), std(0xb9bcc0, .3, .8), std(0x2a2a2c, .5), new T.MeshStandardMaterial({ roughness: .5, map: ctex(64, 128, (c, w, h) => { c.fillStyle = '#e1b12c'; c.fillRect(0, 0, w, h); c.fillStyle = '#222'; c.fillRect(0, 76, w, h); c.fillStyle = '#222'; c.font = `700 26px ${FONT}`; c.fillText('9V', 14, 50); }) }), std(0x2a2a2c, .5)]);
   batM.castShadow = true; bat.add(batM); hit(batM, 'battery');
-  const BAT_HOME = { p: new T.Vector3(0.21, 0.044, 0.06), r: new T.Euler(0, 0.2, 0) };
+  const BAT_HOME = { p: new T.Vector3(TX + 0.07, trayTop + 0.024, TZ), r: new T.Euler(0, 0, 0) };
   bat.position.copy(BAT_HOME.p); bat.rotation.copy(BAT_HOME.r);
 
   /* ---------- 聲音（WebAudio 嗶聲） ---------- */
@@ -153,9 +158,9 @@ window.buildLock = function (ctx, parent, opts) {
     if (S.busy) return; S.busy = true;
     const tgt = new T.Vector3(PX, PY + GY, PZ + 0.045), from = card.position.clone();
     const up = new T.Euler(Math.PI / 2, 0, 0);
-    anim(0.6, k => { card.position.lerpVectors(from, tgt, ease(k)); card.rotation.set(up.x * ease(k), CARD_HOME.r.y * (1 - ease(k)), 0); }, () => {
+    anim(0.6, k => { card.position.lerpVectors(from, tgt, ease(k)); card.rotation.set(CARD_HOME.r.x + (up.x - CARD_HOME.r.x) * ease(k), 0, 0); }, () => {
       if (!powered()) { msg('沒電了：感應卡沒有反應'); } else { wake(); unlock('感應卡'); }
-      setTimeout(() => anim(0.6, k => { card.position.lerpVectors(tgt, CARD_HOME.p, ease(k)); card.rotation.set(up.x * (1 - ease(k)), CARD_HOME.r.y * ease(k), 0); }, () => { S.busy = false; }), 700);
+      setTimeout(() => anim(0.6, k => { card.position.lerpVectors(tgt, CARD_HOME.p, ease(k)); card.rotation.set(up.x + (CARD_HOME.r.x - up.x) * ease(k), 0, 0); }, () => { S.busy = false; }), 700);
     });
   }
   function toggleCover() {
@@ -191,7 +196,9 @@ window.buildLock = function (ctx, parent, opts) {
   /* ---------- 對外介面 ---------- */
   const lock = {
     group: g, hits,
-    center: () => g.localToWorld(new T.Vector3(PX + 0.02, PY - 0.01, PZ)),
+    center: () => g.localToWorld(new T.Vector3((PX - 0.04 + TX + 0.1) / 2, PY - 0.02, PZ)),
+    keypad: () => g.localToWorld(new T.Vector3(PX, PY + GY - 0.01, PZ)),
+    at: (x, y) => g.localToWorld(new T.Vector3(PX + x, PY + y, PZ)),   // 以鎖面板中心為原點的位置
     normal: () => new T.Vector3(0, 0, 1).transformDirection(g.matrixWorld),
     tap(mesh) {
       const d = mesh.userData.lock; if (!d) return false;
