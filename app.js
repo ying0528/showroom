@@ -585,21 +585,33 @@ document.addEventListener('mouseleave', () => { hover.on = false; });
 let lookOn = true; try { lookOn = localStorage.getItem('lookOn') !== '0'; } catch (e) {}
 const lookHold = () => keys.shift;
 let hoverBtn = false, hoverT = 0;
-function hoverCheck(cx, cy) {
-  const now = performance.now(); if (now - hoverT < 50) return; hoverT = now;
-  if (frozen || cam.mode === 'ek') { hoverBtn = false; canvas.style.cursor = ''; return; }
-  setNdc(cx, cy);
-  const btns = FL.id === 'b1' ? BTN_HIT : [...((F1 && F1.planButtons) || []), ...((F1 && F1.dhButtons) || [])];
-  const hb = ray.intersectObjects(btns, false)[0];
-  hoverBtn = !!(hb && hb.distance < 4.5);
-  let click = hoverBtn;
-  if (!click && cam.mode === 'walk') { const t = FL.id === 'b1' ? [SAND.plate] : SCR.map(o => o.mesh); const h = ray.intersectObjects(t, false)[0]; click = !!(h && h.distance < 8); }
-  canvas.style.cursor = click ? 'pointer' : '';
+// 游標移到可以點的東西上（3D 按鈕、電視、沙盤、樓梯、沙盤地標）就變成手指
+function hoverCheck(cx, cy, force) {
+  const now = performance.now(); if (!force && now - hoverT < 40) return; hoverT = now;
+  let click = false; hoverBtn = false;
+  if (!frozen && cam.mode !== 'ek') {
+    setNdc(cx, cy);
+    // 被牆、桌子擋住的不算：先找出游標下第一個看得到的東西
+    const vis = o => { for (; o && o !== FL.group; o = o.parent) if (!o.visible) return false; return true; };
+    const first = ray.intersectObjects(FL.group.children, true).find(h => vis(h.object) && !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5));
+    const fdist = first ? first.distance : 1e9;
+    const near = (arr, d) => { const h = arr && arr.length ? ray.intersectObjects(arr, false)[0] : null; return !!(h && h.distance < d && h.distance <= fdist + 0.06); };
+    const btns = FL.id === 'b1' ? BTN_HIT : (cam.mode === 'walk' ? [...((F1 && F1.planButtons) || []), ...((F1 && F1.dhButtons) || [])] : []);
+    hoverBtn = near(btns, 7); click = hoverBtn;
+    if (!click && cam.mode === 'sand') click = near(SAND.lmMeshes, 20);
+    if (!click && cam.mode === 'walk') {
+      click = near(FL.id === 'b1' ? [SAND.plate] : SCR.map(o => o.mesh), 9) || near(FL.stairMeshes || [], 9);
+    }
+  }
+  const c = click ? 'pointer' : (cam.mode === 'walk' && lookOn ? 'default' : '');
+  if (canvas.style.cursor !== c) canvas.style.cursor = c;
 }
 function setLook(on) { lookOn = on; try { localStorage.setItem('lookOn', on ? '1' : '0'); } catch (e) {} const b = $('lookbtn'); if (b) { b.classList.toggle('on', on); b.querySelector('b').textContent = on ? '開' : '關'; } }
 $('lookbtn').addEventListener('click', () => { setLook(!lookOn); toast(lookOn ? '滑鼠轉視角：開（按空白鍵固定畫面）' : '畫面已固定，可以點按鈕（再按空白鍵恢復）'); });
 setLook(lookOn);
+let hoverTick = 0;
 function mouseLook(dt) {
+  hoverTick -= dt; if (hover.on && hoverTick <= 0) { hoverTick = 0.12; hoverCheck(hover.x, hover.y, true); }
   if (!hover.on || ptrs.size || !lookOn || lookHold() || hoverBtn) return;
   const r = canvas.getBoundingClientRect(), nx = (hover.x - r.left) / r.width * 2 - 1, ny = (hover.y - r.top) / r.height * 2 - 1;
   const f = v => { const a = Math.max(0, Math.abs(v) - LOOK.dead) / (1 - LOOK.dead); return Math.sign(v) * Math.pow(a, LOOK.curve); };
@@ -1177,5 +1189,5 @@ camTarget.set(START.x, EYE, START.z); let bob = 0;
 ready = true; $('loadtxt').textContent = '準備好了'; $('enter').disabled = false;
 document.body.classList.add('ready');
 requestAnimationFrame(step);
-window.__showroom = { enterDH, exitDH, orbOnce, dhCam, sandCam, openPlan, F1, enterEK, exitEK, cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
+window.__showroom = { hoverCheck, camera, enterDH, exitDH, orbOnce, dhCam, sandCam, openPlan, F1, enterEK, exitEK, cam, goFloor, avatar, findPath, SPOTS, free, enterSand, exitSand, setSandMode, SAND, pressBtn, callSales, zoneAt };
 })();
