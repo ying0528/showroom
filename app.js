@@ -922,7 +922,9 @@ const wallCam = { pos: new T.Vector3(), tgt: new T.Vector3(), fly: null, b: null
 const wallUI = $('wallui');
 function wallView(out) {
   const f = WB.frame(wallCam.b), vf = camera.fov * Math.PI / 180, th = Math.tan(vf / 2), tw = th * camera.aspect;
-  const d = clamp(Math.max(f.h / 0.76 / (2 * th), f.w / 0.94 / (2 * tw)) * wallCam.z, 0.3, 4.6);
+  // 矮的螢幕（手機橫放）上下有按鈕，留多一點邊；手機直放太窄，先放大到看得清楚，再用拖曳左右移動
+  const fv = innerHeight < 520 ? 0.62 : 0.76, dH = f.h / fv / (2 * th), dW = f.w / 0.94 / (2 * tw);
+  const d = clamp((camera.aspect < 0.8 ? Math.max(dH * 0.62, dW * 0.5) : Math.max(dH, dW)) * wallCam.z, 0.3, 4.6);
   wallCam.px = clamp(wallCam.px, -f.w / 2, f.w / 2); wallCam.py = clamp(wallCam.py, -f.h / 2, f.h / 2);
   const right = new T.Vector3(f.n.z, 0, -f.n.x);
   out.tgt.copy(f.c).addScaledVector(right, wallCam.px); out.tgt.y += wallCam.py;
@@ -944,6 +946,7 @@ function enterWall(b) {
   if (p) { avatar.position.x = p[0]; avatar.position.z = p[1]; }
   cam.yaw = cam.yawT = Math.atan2(-f.n.x, -f.n.z); cam.pitch = cam.pitchT = -0.06; cam.goalYaw = null; vel.x = vel.y = 0;
   const v = wallView({ pos: new T.Vector3(), tgt: new T.Vector3() }); flyCam(wallCam, v.pos, v.tgt, 0.9);
+  if (camera.aspect < 0.8 && !enterWall.hinted) { enterWall.hinted = true; toast('手機橫放看得更清楚・單指拖曳移動、雙指縮放'); }
 }
 function exitWall() { if (cam.mode !== 'wall') return; cam.mode = 'walk'; if (camera.view && camera.view.enabled) camera.clearViewOffset(); SAND.group.visible = true; wallCam.fly = null; document.body.classList.remove('wallmode'); wallUI.hidden = true; if (WB) WB.setHover(null); }
 function stepWall(d) { if (!WB || cam.mode !== 'wall') return; const L = WB.boards, i = L.indexOf(wallCam.b); enterWall(L[(i + d + L.length) % L.length]); }
