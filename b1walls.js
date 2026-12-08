@@ -102,7 +102,7 @@ window.buildB1Walls = function (C) {
   /* ---------- 實體感的按鈕：立體漸層、底部厚度、按下會陷進去 ---------- */
   function btn(g, b, x, y, w, h, label, act, o = {}) {
     const kind = o.on ? 'on' : o.primary ? 'pri' : o.kind || 'sec';
-    const idx = b.hot.length, hov = b.hover === idx, down = b.pressI === idx && b.pressT > 0;
+    const idx = b.hot.length, hov = !b.still && b.hover === idx, down = !b.still && b.pressI === idx && b.pressT > 0;
     const lip = down || kind === 'on' ? 1 : 3.5, r = o.r == null ? Math.min(h / 2, 10) : o.r;
     const C = { pri: ['#3b8f61', '#1f5f3c', '#123a24', '#fff'], on: ['#1b4d32', '#22603e', '#0f3220', '#fff'], sec: ['#ffffff', '#e4e1d9', '#a9a397', '#1f4d34'], gold: ['#d7b26a', '#a9823d', '#6f5326', '#fff'] }[kind];
     const yy = y + (down ? 2.5 : 0);
@@ -191,7 +191,7 @@ window.buildB1Walls = function (C) {
     g.setTransform(b.k, 0, 0, b.k, 0, 0);
     if (!b.clear) { g.fillStyle = WALLC[b.wall]; g.fillRect(0, 0, b.W, b.H); }
     const fn = b.views ? b.views[b.view] : b.paint; if (fn) fn(g, b, b.arg);
-    const h = b.hot[b.hover];
+    const h = b.still ? null : b.hot[b.hover];
     if (h && !h.noHi) {
       g.save(); g.strokeStyle = 'rgba(214,160,60,.95)'; g.lineWidth = 3; g.shadowColor = 'rgba(255,200,90,.9)'; g.shadowBlur = 8 * b.k;
       if (h.circle) { g.beginPath(); g.arc(h.x + h.w / 2, h.y + h.h / 2, h.w / 2 + 3, 0, 7); g.stroke(); }
@@ -201,12 +201,12 @@ window.buildB1Walls = function (C) {
     b.tex.needsUpdate = true;
   }
   // 按鈕按下的動畫（陷下去 0.15 秒）
-  function press(b, i) { b.pressI = i; b.pressT = 0.16; b.draw(); }
+  function press(b, i) { if (b.still) return; b.pressI = i; b.pressT = 0.16; b.draw(); }
   updaters.push(dt => { for (const b of boards) if (b.pressT > 0) { b.pressT -= dt; if (b.pressT <= 0) { b.pressI = -1; b.draw(); } } });
 
   // 換畫面：舊畫面截圖疊在前面淡出
   function go(b, v, a) {
-    if (!reduce) {
+    if (!reduce && !b.still) {
       if (!b.ov) {
         const c = document.createElement('canvas'), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding;
         const m = new T.Mesh(b.mesh.geometry, new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false }));
@@ -380,7 +380,8 @@ window.buildB1Walls = function (C) {
     ['超越石材的質量', '磁磚以數位噴墨讓片與片的花色銜接更和諧，避免天然石材的瑕疵，產量穩定、價格也更實惠。']
   ];
   function champMark(g, x, y, s) { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#2d7f86'; g.beginPath(); g.moveTo(-40, -30); g.lineTo(40, -30); g.lineTo(6, 20); g.lineTo(-6, 20); g.closePath(); g.fill(); g.fillStyle = WALLC.E; g.beginPath(); g.moveTo(-14, -30); g.lineTo(14, -30); g.lineTo(0, -6); g.closePath(); g.fill(); g.strokeStyle = '#2d7f86'; g.lineWidth = 5; g.beginPath(); g.moveTo(-46, 6); g.lineTo(0, 40); g.lineTo(46, 6); g.stroke(); g.restore(); }
-  const champ = board({ wall: 'E', s0: 9.70, s1: 11.25, y0: 0.88, y1: 2.05, views: {
+  // still：這面牆不要任何動畫（換頁不淡入淡出、游標移上去不發光、按鈕不下沉）
+  const champ = board({ wall: 'E', s0: 9.70, s1: 11.25, y0: 0.88, y1: 2.05, still: true, views: {
     home(g, b) {
       champMark(g, 58, 50, 0.6);
       raised(g, b, '冠軍磁磚', 100, 16, 26); raised(g, b, '腳下的觸感  是家最基礎的溫度', 100, 52, 26);
